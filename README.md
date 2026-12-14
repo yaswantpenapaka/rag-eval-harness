@@ -19,7 +19,7 @@ Docs: [architecture](docs/architecture.md) · [experiment design](docs/experimen
 
 ## Results
 
-Retrieval numbers below are real (computed on this repo's golden test split, CPU, no LLM involved).
+All numbers below are real. Retrieval is computed on the full golden test split (CPU, no LLM). Generation and judge numbers come from real Gemini runs on the fixed LLM subset; nothing is estimated or mocked.
 
 ### Retrieval ladder (test split: 150 answerable questions, passage level)
 
@@ -38,12 +38,14 @@ two-sided paired permutation p-value (10,000 sign flips); Holm-adjusted across H
 
 | ID | Comparison | Metric | n | Effect | 95% CI | p | p (Holm) | Verdict |
 |---|---|---|---|---|---|---|---|---|
-| H1 | L0 dense -> L2 hybrid | Recall@5 | 150 | +0.010 | [-0.029, +0.048] | 0.65 | 0.65 | not supported |
-| H2 | L2 hybrid -> L3 rerank | MRR | 150 | +0.067 | [+0.033, +0.102] | < 0.001 | < 0.001 | supported |
-| H3 | L4 plain -> L6a grounded | hallucination rate | - | - | - | - | - | <!-- LLM-PENDING --> pending real LLM run |
-| H4 | L6a -> L6b abstention | refusal on unanswerable | - | - | - | - | - | pending real LLM run |
-| H5a/b | L4 -> L5 HyDE / multi-query | Recall@5 (hard) | - | - | - | - | - | pending real LLM run |
-| H6 | judge vs human | Cohen's kappa | - | - | - | - | - | pending human labels |
+| H1 | L0 dense -> L2 hybrid (test) | Recall@5 | 150 | +0.010 | [-0.029, +0.048] | 0.65 | 1.00 | not supported |
+| H2 | L2 hybrid -> L3 rerank (test) | MRR | 150 | +0.067 | [+0.033, +0.102] | < 0.001 | < 0.001 | **supported** |
+| H3 | L4 plain -> L6a grounded (subset) | hallucination rate | 79 | +0.000 | [-0.038, +0.038] | 1.00 | 1.00 | not supported (both ~1%: floor effect) |
+| H4 | L6a -> L6b gate (subset) | refusal on unanswerable | 20 | +0.000 | [+0.000, +0.000] | 1.00 | 1.00 | not supported (L6a already refuses 20/20: ceiling) |
+| H4b | L6a -> L6b gate (subset, guardrail) | judge correct, answerable | 60 | -0.017 | [-0.050, +0.000] | 1.00 | - | guardrail: drop at most 5 pts (CI) |
+| H5a | L4 -> L5 HyDE (subset, hard) | Recall@5 | 14 | +0.071 | [+0.000, +0.214] | 1.00 | 1.00 | not supported (1 of 14 questions changed) |
+| H5b | L4 -> L5 multi-query (subset, hard) | Recall@5 | - | - | - | - | - | pending: daily quota hit at 70/80 questions |
+| H6 | judge vs human | Cohen's kappa | - | - | - | - | - | pending: human labels |
 
 Reading H1: hybrid search is *not* a clear win over dense on this corpus; the CI includes zero.
 Reranking (H2) is the step that reliably helps. L4's smaller child chunks trade a little
@@ -52,8 +54,33 @@ Recall@5 for full-passage context at generation time.
 ### Generation and judge
 
 <!-- LLM-RESULTS-START -->
-Pending: generation, faithfulness, abstention and judge numbers are filled in only from real
-Gemini runs (see "LLM stage" below). Nothing here is estimated.
+Real `gemini-3.5-flash-lite` runs (generator and judge) on the 80-question LLM subset
+(60 answerable, 20 unanswerable). Answer metrics are over answerable questions; an abstention scores 0.
+
+| Config | judge correct (>=4) | judge correctness (1-5) | judge faithfulness (1-5) | hallucination rate | contains-ref | EM | token F1 | ROUGE-L | cosine | refusal (unanswerable) | false refusal (answerable) | citation validity |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| L4 plain prompt | 0.847 | 4.696 | 4.964 | 0.013 | 0.583 | 0.400 | 0.633 | 0.623 | 0.828 | 1.000 | 0.050 | - |
+| L6a grounded JSON + citations | 0.850 | 4.759 | 4.981 | 0.013 | 0.600 | 0.117 | 0.459 | 0.448 | 0.692 | 1.000 | 0.100 | 0.926 |
+| L6b + abstention gate | 0.833 | 4.827 | 4.981 | 0.013 | 0.583 | 0.117 | 0.451 | 0.441 | 0.670 | 1.000 | 0.133 | 0.923 |
+
+What this shows:
+* With this model, a plain "use the context" prompt is already almost never unfaithful (1 of 79 judged
+  answers had an unsupported claim), so the strict citation prompt has no hallucination to remove
+  (H3). It does change answer *style*: grounded answers are full sentences (median 12 words vs 4),
+  so lexical scores drop (EM 0.400 -> 0.117, token F1 0.633 -> 0.459) while judged correctness is
+  unchanged, a textbook misleading-metric case.
+* Both L4 and L6a already refuse all 20 unanswerable questions, so the retrieval-score gate (L6b)
+  adds nothing there and costs answerable questions (false refusals 10% -> 13%) (H4/H4b).
+  The grounded prompt itself doubles false refusals vs the plain prompt (5% -> 10%).
+* Citation validity is 0.93, not 1.0, because in 4 answers the model wrapped real ids in brackets
+  ("[p1335]"); no invented ids were found. The strict check catches format drift on purpose.
+* Failure analysis (L6a): 64% correct, 25% correct abstentions, the rest mostly retrieval misses
+  or abstaining when retrieval missed; see `results/REPORT.md`.
+
+Judge validation so far: length bias Spearman rho = -0.47 between judge score and answer length
+(n = 54, L6a), i.e. no verbosity preference; within answers containing the reference every score was 5,
+so the within-correct correlation is undefined. Rerun consistency and position bias stopped at the
+daily quota and are pending (`rag-eval validate-judge` resumes from cache).
 <!-- LLM-RESULTS-END -->
 
 ## How to run

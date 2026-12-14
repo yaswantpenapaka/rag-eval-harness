@@ -1,0 +1,19 @@
+{
+  "run_id": "l6a_grounded__llm_subset__gemini-3.5-flash-lite",
+  "mock": false,
+  "length_bias": {
+    "n": 54.0,
+    "rho_all": -0.46813254829672696,
+    "n_correct": 36.0,
+    "rho_within_correct": NaN
+  },
+  "H6_human_kappa": {
+    "status": "no human labels filled in yet"
+  },
+  "rerun_consistency": {
+    "status": "daily LLM quota exhausted; re-run later (cached calls kept)"
+  },
+  "position_bias": {
+    "status": "daily LLM quota exhausted; re-run later (cached calls kept)"
+  }
+}

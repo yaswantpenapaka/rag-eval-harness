@@ -19,7 +19,7 @@
     "ci_low": -0.02922222222222222,
     "ci_high": 0.048,
     "p_value": 0.6506349365063494,
-    "p_holm": 0.6506349365063494,
+    "p_holm": 1.0,
     "supported": false
   },
   {
@@ -42,7 +42,7 @@
     "ci_low": 0.03344936868686869,
     "ci_high": 0.10217209595959598,
     "p_value": 0.00019998000199980003,
-    "p_holm": 0.00039996000399960006,
+    "p_holm": 0.000999900009999,
     "supported": true
   },
   {
@@ -54,8 +54,19 @@
     "subset": "all",
     "better": "lower",
     "needs_llm": true,
-    "status": "missing run(s)",
-    "split": "llm_subset"
+    "status": "tested",
+    "split": "llm_subset",
+    "run_a": "l4_parent_child__llm_subset__gemini-3.5-flash-lite",
+    "run_b": "l6a_grounded__llm_subset__gemini-3.5-flash-lite",
+    "n": 79,
+    "mean_a": 0.012658227848101266,
+    "mean_b": 0.012658227848101266,
+    "effect": 0.0,
+    "ci_low": -0.0379746835443038,
+    "ci_high": 0.0379746835443038,
+    "p_value": 1.0,
+    "p_holm": 1.0,
+    "supported": false
   },
   {
     "hid": "H4",
@@ -66,8 +77,19 @@
     "subset": "unanswerable",
     "better": "higher",
     "needs_llm": true,
-    "status": "missing run(s)",
-    "split": "llm_subset"
+    "status": "tested",
+    "split": "llm_subset",
+    "run_a": "l6a_grounded__llm_subset__gemini-3.5-flash-lite",
+    "run_b": "l6b_abstain__llm_subset__gemini-3.5-flash-lite",
+    "n": 20,
+    "mean_a": 1.0,
+    "mean_b": 1.0,
+    "effect": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "p_value": 1.0,
+    "p_holm": 1.0,
+    "supported": false
   },
   {
     "hid": "H4b",
@@ -78,8 +100,17 @@
     "subset": "answerable",
     "better": "higher",
     "needs_llm": true,
-    "status": "missing run(s)",
-    "split": "llm_subset"
+    "status": "tested",
+    "split": "llm_subset",
+    "run_a": "l6a_grounded__llm_subset__gemini-3.5-flash-lite",
+    "run_b": "l6b_abstain__llm_subset__gemini-3.5-flash-lite",
+    "n": 60,
+    "mean_a": 0.85,
+    "mean_b": 0.8333333333333334,
+    "effect": -0.016666666666666666,
+    "ci_low": -0.05,
+    "ci_high": 0.0,
+    "p_value": 1.0
   },
   {
     "hid": "H5a",
@@ -90,8 +121,19 @@
     "subset": "hard",
     "better": "higher",
     "needs_llm": true,
-    "status": "missing run(s)",
-    "split": "llm_subset"
+    "status": "tested",
+    "split": "llm_subset",
+    "run_a": "l4_parent_child__llm_subset__gemini-3.5-flash-lite",
+    "run_b": "l5_hyde__llm_subset__gemini-3.5-flash-lite",
+    "n": 14,
+    "mean_a": 0.32142857142857145,
+    "mean_b": 0.39285714285714285,
+    "effect": 0.07142857142857142,
+    "ci_low": 0.0,
+    "ci_high": 0.21428571428571427,
+    "p_value": 1.0,
+    "p_holm": 1.0,
+    "supported": false
   },
   {
     "hid": "H5b",
