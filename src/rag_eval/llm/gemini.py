@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 
+import httpx
 from google import genai
 from google.genai import errors, types
 from tenacity import (
+    RetryCallState,
     retry,
     retry_if_exception,
     stop_after_attempt,
@@ -17,6 +20,8 @@ from tenacity import (
 from rag_eval.llm.base import LLMRequest
 
 RETRYABLE_CODES = {429, 500, 502, 503, 504}
+REQUEST_TIMEOUT_MS = 60_000  # a hung connection must fail fast and be retried, not block a run
+log = logging.getLogger(__name__)
 
 
 class QuotaExhaustedError(RuntimeError):
@@ -24,7 +29,16 @@ class QuotaExhaustedError(RuntimeError):
 
 
 def _is_retryable(exc: BaseException) -> bool:
+    # Timeouts / dropped connections. The SDK may use httpx or its httpx2 fork, so match
+    # on the exception's module rather than one concrete class.
+    if isinstance(exc, httpx.TransportError) or type(exc).__module__.startswith("httpx"):
+        return True
     return isinstance(exc, errors.APIError) and exc.code in RETRYABLE_CODES and not _is_daily(exc)
+
+
+def _log_retry(state: RetryCallState) -> None:
+    exc = state.outcome.exception() if state.outcome else None
+    log.warning("Gemini call failed (attempt %d): %s", state.attempt_number, str(exc)[:200])
 
 
 def _is_daily(exc: BaseException) -> bool:
@@ -35,7 +49,9 @@ def _is_daily(exc: BaseException) -> bool:
 class GeminiClient:
     def __init__(self, model: str, api_key: str, rpm: int = 8) -> None:
         self._model = model
-        self._client = genai.Client(api_key=api_key)
+        self._client = genai.Client(
+            api_key=api_key, http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS)
+        )
         self._min_interval = 60.0 / max(rpm, 1)
         self._last_call = 0.0
         self._lock = threading.Lock()
@@ -56,6 +72,7 @@ class GeminiClient:
         retry=retry_if_exception(_is_retryable),
         wait=wait_exponential_jitter(initial=5, max=90),
         stop=stop_after_attempt(6),
+        before_sleep=_log_retry,
         reraise=True,
     )
     def generate(self, request: LLMRequest) -> str:

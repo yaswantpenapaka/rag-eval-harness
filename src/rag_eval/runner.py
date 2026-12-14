@@ -130,7 +130,7 @@ def run_experiment(
                 row["hallucinated"] = 0.0  # an abstention makes no claims
         row["latency_s"] = time.perf_counter() - t0
         rows.append(row)
-        if i % 25 == 0:
+        if i % 10 == 0:
             log.info("%s: %d/%d questions", cfg.name, i, len(items))
 
     df = pd.DataFrame(rows)
