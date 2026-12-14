@@ -1,0 +1,78 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rag-eval-harness"
+version = "0.1.0"
+description = "Reproducible, statistics-backed evaluation of an advanced RAG system (retrieval, generation, LLM-judge)."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Yaswant Penapaka" }]
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=1.26,<3",
+    "pandas>=2.2,<3",
+    "pyarrow>=15",
+    "pydantic>=2.7,<3",
+    "pydantic-settings>=2.3,<3",
+    "pyyaml>=6.0",
+    "typer>=0.12",
+    "datasets>=2.19",
+    "sentence-transformers>=3.0,<6",
+    "faiss-cpu>=1.8",
+    "rank-bm25>=0.2.2",
+    "google-genai>=1.0",
+    "tenacity>=8.2",
+    "python-dotenv>=1.0",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "mlflow>=2.12",
+]
+
+[project.optional-dependencies]
+bertscore = ["bert-score>=0.3.13"]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",
+    "ruff>=0.5",
+    "mypy>=1.10",
+    "pre-commit>=3.7",
+    "types-PyYAML",
+    "pandas-stubs",
+    "dvc>=3.50",
+]
+
+[project.scripts]
+rag-eval = "rag_eval.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "RUF"]
+ignore = ["B008"]  # typer/fastapi use call defaults by design
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+packages = ["rag_eval"]
+mypy_path = "src"
+strict_optional = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["slow: needs downloaded models or data (skipped in CI)"]

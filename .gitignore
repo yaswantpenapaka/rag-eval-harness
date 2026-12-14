@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Secrets
+.env
+
+# Large / regenerable artefacts (tracked by DVC, not git)
+/data/raw/
+/artifacts/
+/results/runs/
+/results/*.db
+/mlruns/
+/mlartifacts/
+/mlflow.db

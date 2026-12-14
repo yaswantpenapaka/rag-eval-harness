@@ -1,0 +1,31 @@
+# Version control and CI
+.git
+.github
+.gitignore
+
+# Python environments and caches
+.venv
+venv
+__pycache__
+*.py[cod]
+*.egg-info
+build
+dist
+.mypy_cache
+.ruff_cache
+.pytest_cache
+
+# Secrets
+.env
+
+# Large or regenerable artefacts
+data/raw
+artifacts
+results
+mlruns
+mlartifacts
+
+# Editor / OS noise
+.vscode
+.idea
+.DS_Store
