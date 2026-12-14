@@ -31,6 +31,7 @@ def test_abstain_clears_answer() -> None:
 def test_refusal_detection() -> None:
     assert looks_like_refusal("The context does not mention this.")
     assert looks_like_refusal("I don't know")
+    assert looks_like_refusal("Based on the provided context, there is no mention of Zerodha.")
     assert not looks_like_refusal("Montevideo")
 
 

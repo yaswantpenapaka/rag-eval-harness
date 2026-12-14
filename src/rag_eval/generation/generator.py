@@ -11,7 +11,8 @@ from rag_eval.llm.base import LLMClient, LLMRequest
 
 _REFUSAL_RE = re.compile(
     r"\b(i don'?t know|not (?:mentioned|provided|stated|specified|contain|included)|"
-    r"no information|cannot (?:be )?(?:answer|determine)|does not (?:say|mention|contain))",
+    r"no (?:information|mention)|cannot (?:be )?(?:answer|determine)|"
+    r"does not (?:say|mention|contain|provide))",
     re.IGNORECASE,
 )
 

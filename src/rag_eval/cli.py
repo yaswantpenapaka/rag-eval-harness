@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -229,6 +230,7 @@ def validate_judge(
         rerun_consistency,
     )
     from rag_eval.labels import read_labels
+    from rag_eval.llm.gemini import QuotaExhaustedError
     from rag_eval.storage import load_run, run_dir
 
     settings = _settings(offline)
@@ -239,16 +241,25 @@ def validate_judge(
         "run_id": run_id,
         "mock": summary["mock"],
         "length_bias": length_bias(df),
-        "rerun_consistency": rerun_consistency(judge, df, n=n),
     }
-    if pairwise_with:
-        df_b, _ = load_run(settings.results_dir, pairwise_with)
-        out["position_bias"] = position_bias(judge, df, df_b, n=n)
     out["H6_human_kappa"] = (
         human_agreement(read_labels(labels), df)
         if labels.exists()
         else {"status": f"labels file {labels} not found"}
     )
+    # LLM-calling checks last, each isolated: a quota stop keeps everything computed so far
+    # (and cached calls make the re-run cheap).
+    checks: dict[str, Callable[[], dict[str, float]]] = {
+        "rerun_consistency": lambda: rerun_consistency(judge, df, n=n)
+    }
+    if pairwise_with:
+        df_b, _ = load_run(settings.results_dir, pairwise_with)
+        checks["position_bias"] = lambda: position_bias(judge, df, df_b, n=n)
+    for name, check in checks.items():
+        try:
+            out[name] = check()
+        except QuotaExhaustedError:
+            out[name] = {"status": "daily LLM quota exhausted; re-run later (cached calls kept)"}
     path = settings.results_dir / "judge_validation.json"
     path.write_text(json.dumps(out, indent=2, default=str))
     typer.echo(json.dumps(out, indent=2, default=str))
