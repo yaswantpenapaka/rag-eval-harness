@@ -1,0 +1,102 @@
+# Unanswerable questions AUTHORED BY THE PROJECT (not part of rag-mini-wikipedia).
+#
+# How they were written: we picked well-known entities that we expected to be
+# missing from the 3,200-passage corpus (modern tech, Indian topics, recent events)
+# and wrote one factual question about each. `rag_eval.data.golden.load_unanswerable`
+# verifies at build time that the normalised `entity` string occurs in NO passage,
+# so a question can never be silently answerable. If that check fails, the entry
+# must be replaced, not the check relaxed.
+#
+# The correct behaviour for every question here is to abstain / say the answer
+# is not in the provided documents.
+questions:
+  - id: u01
+    entity: "Zerodha"
+    question: "Who founded the Indian brokerage Zerodha?"
+  - id: u02
+    entity: "Chandrayaan"
+    question: "In which year did the Chandrayaan-3 lander touch down on the Moon?"
+  - id: u03
+    entity: "Kubernetes"
+    question: "Which company originally designed Kubernetes?"
+  - id: u04
+    entity: "Brahmaputra"
+    question: "How long is the Brahmaputra river?"
+  - id: u05
+    entity: "Guwahati"
+    question: "What is the population of Guwahati?"
+  - id: u06
+    entity: "Bitcoin"
+    question: "Who published the Bitcoin white paper?"
+  - id: u07
+    entity: "Sachin Tendulkar"
+    question: "How many Test centuries did Sachin Tendulkar score?"
+  - id: u08
+    entity: "TikTok"
+    question: "Which company owns TikTok?"
+  - id: u09
+    entity: "Kaziranga"
+    question: "Which animal is Kaziranga National Park best known for?"
+  - id: u10
+    entity: "Ratan Tata"
+    question: "When did Ratan Tata become chairman of the Tata Group?"
+  - id: u11
+    entity: "PyTorch"
+    question: "Which lab released the PyTorch framework?"
+  - id: u12
+    entity: "Burj Khalifa"
+    question: "How tall is the Burj Khalifa?"
+  - id: u13
+    entity: "Bollywood"
+    question: "Which city is the centre of Bollywood film production?"
+  - id: u14
+    entity: "Instagram"
+    question: "In what year did Facebook acquire Instagram?"
+  - id: u15
+    entity: "Tesla Model 3"
+    question: "When did deliveries of the Tesla Model 3 begin?"
+  - id: u16
+    entity: "Large Hadron Collider"
+    question: "In which country is the control room of the Large Hadron Collider?"
+  - id: u17
+    entity: "Wikipedia"
+    question: "Who co-founded Wikipedia?"
+  - id: u18
+    entity: "Hyderabad"
+    question: "Which dynasty founded the city of Hyderabad?"
+  - id: u19
+    entity: "Python programming language"
+    question: "Who created the Python programming language?"
+  - id: u20
+    entity: "iPhone"
+    question: "In which year was the first iPhone released?"
+  - id: u21
+    entity: "Kepler space telescope"
+    question: "When was the Kepler space telescope retired?"
+  - id: u22
+    entity: "Ebola"
+    question: "In which country was Ebola first identified?"
+  - id: u23
+    entity: "Nelson Mandela"
+    question: "How many years did Nelson Mandela spend in prison?"
+  - id: u24
+    entity: "Tim Berners-Lee"
+    question: "At which organisation did Tim Berners-Lee propose the World Wide Web?"
+  - id: u25
+    entity: "Usain Bolt"
+    question: "What is Usain Bolt's 100 metres world record time?"
+  - id: u26
+    entity: "Netflix"
+    question: "In what year did Netflix start its streaming service?"
+  - id: u27
+    entity: "ISRO"
+    question: "Where is the headquarters of ISRO?"
+  - id: u28
+    entity: "Aadhaar"
+    question: "In which year was the first Aadhaar number issued?"
+  - id: u29
+    entity: "Taj Mahal"
+    question: "Which emperor commissioned the Taj Mahal?"
+  - id: u30
+    entity: "COVID-19"
+    question: "When did the WHO declare COVID-19 a pandemic?"
