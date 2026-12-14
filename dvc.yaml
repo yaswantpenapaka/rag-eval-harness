@@ -1,0 +1,55 @@
+# Reproducible pipeline: "dvc repro" re-runs only the stages whose inputs changed.
+# No remote is configured; large outputs live in the local DVC cache.
+stages:
+  prepare:
+    cmd: rag-eval prepare
+    deps:
+      - src/rag_eval/data
+      - data/unanswerable.yaml
+    outs:
+      - data/raw
+      - data/golden:
+          cache: false   # small, committed to git so reviewers can read the golden set
+
+  retrieval:
+    foreach: [l0_dense, l1_bm25, l2_hybrid, l3_rerank, l4_parent_child]
+    do:
+      cmd: rag-eval run --retrieval-only -c configs/${item}.yaml
+      deps:
+        - configs/${item}.yaml
+        - data/golden
+        - src/rag_eval/retrieval
+        - src/rag_eval/chunking.py
+      outs:
+        - results/runs/${item}__test__none
+
+  # Needs GEMINI_API_KEY (or RAG_EVAL_OFFLINE=1 for a mock run). LLM responses are
+  # cached in artifacts/llm_cache.sqlite, so re-running is cheap and resumable.
+  llm:
+    cmd: >-
+      rag-eval run -c configs/l4_parent_child.yaml -c configs/l6a_grounded.yaml
+      -c configs/l6b_abstain.yaml &&
+      rag-eval run --retrieval-only -c configs/l5_hyde.yaml -c configs/l5_multiquery.yaml
+    deps:
+      - configs/l4_parent_child.yaml
+      - configs/l5_hyde.yaml
+      - configs/l5_multiquery.yaml
+      - configs/l6a_grounded.yaml
+      - configs/l6b_abstain.yaml
+      - data/golden
+      - src/rag_eval/generation
+      - src/rag_eval/judge
+
+  report:
+    cmd: rag-eval compare && rag-eval report
+    deps:
+      - results/runs/l0_dense__test__none
+      - results/runs/l2_hybrid__test__none
+      - results/runs/l3_rerank__test__none
+      - src/rag_eval/reports
+      - src/rag_eval/stats
+    outs:
+      - results/hypotheses_test.json:
+          cache: false
+      - results/REPORT.md:
+          cache: false

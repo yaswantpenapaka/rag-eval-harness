@@ -1,0 +1,27 @@
+# L5: L4 + HyDE: dense search with an LLM-written hypothetical passage
+name: l5_hyde
+level: L5
+description: "L4 + HyDE: dense search with an LLM-written hypothetical passage"
+chunking:
+  strategy: parent_child
+  size: 32
+  overlap: 8
+retrieval:
+  mode: hybrid
+  candidates: 50
+  rrf_k: 60
+  rerank: true
+  rerank_top_n: 20
+  query_transform: hyde
+  n_queries: 3
+  context_k: 5
+generation:
+  enabled: true
+  mode: plain
+  abstention:
+    enabled: false
+    threshold: null  # null = tune on the validation split
+models:
+  embedder: BAAI/bge-small-en-v1.5
+  reranker: cross-encoder/ms-marco-MiniLM-L-6-v2
+  llm: gemini-3.5-flash-lite

@@ -1,0 +1,27 @@
+# L6: L4 + strict grounded-citation prompt with Pydantic-validated JSON {answer, citations, abstain}
+name: l6a_grounded
+level: L6
+description: "L4 + strict grounded-citation prompt with Pydantic-validated JSON {answer, citations, abstain}"
+chunking:
+  strategy: parent_child
+  size: 32
+  overlap: 8
+retrieval:
+  mode: hybrid
+  candidates: 50
+  rrf_k: 60
+  rerank: true
+  rerank_top_n: 20
+  query_transform: none
+  n_queries: 3
+  context_k: 5
+generation:
+  enabled: true
+  mode: grounded
+  abstention:
+    enabled: false
+    threshold: null  # null = tune on the validation split
+models:
+  embedder: BAAI/bge-small-en-v1.5
+  reranker: cross-encoder/ms-marco-MiniLM-L-6-v2
+  llm: gemini-3.5-flash-lite
