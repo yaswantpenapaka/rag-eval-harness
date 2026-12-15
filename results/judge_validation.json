@@ -27,7 +27,21 @@
     }
   },
   "H6_human_kappa": {
-    "status": "no human labels filled in yet"
+    "calibration_vs_human": {
+      "n": 50.0,
+      "ece_10bin": 0.022000000000000124,
+      "brier": 0.014040000000000004,
+      "mean_p": 0.8420000000000001,
+      "label_rate": 0.86
+    },
+    "status": "tested",
+    "n": 50,
+    "kappa": 0.9216300940438871,
+    "ci_low": 0.7058823529411766,
+    "ci_high": 1.0,
+    "raw_agreement": 0.98,
+    "supported": true,
+    "point_estimate_meets_0.6": true
   },
   "rerun_consistency": {
     "n": 30.0,

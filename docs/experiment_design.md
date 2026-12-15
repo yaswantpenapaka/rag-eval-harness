@@ -62,6 +62,6 @@ All comparisons are paired on question id, d_i = b_i - a_i.
 * Answer-containment labels miss relevant passages that paraphrase the answer and can credit
   passages that mention the string in another sense.
 * Mostly single-hop questions: results say little about multi-hop reasoning.
-* The judge is an LLM from the same family as the generator (self-preference risk); H6, length-
-  and position-bias checks exist to quantify this.
+* The judge (TypeSafe Jev) is a different model family from the generator (OpenAI), which avoids
+  self-preference; H6, calibration, length- and position-bias checks quantify how far to trust it.
 * Small subsets (20 unanswerable, 14 hard) give wide intervals; we report them rather than hide them.

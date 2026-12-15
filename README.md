@@ -54,7 +54,7 @@ two-sided paired permutation p-value (10,000 sign flips); Holm-adjusted across H
 | H4b | L6a -> L6b gate (guardrail) | judge correct, answerable | 150 | -0.013 | [-0.040, +0.013] | 0.63 | - | guardrail holds: drop at most 4 pts (CI) |
 | H5a | L4 -> L5 HyDE (hard) | Recall@5 | 14 | +0.107 | [+0.000, +0.286] | 0.50 | 1.00 | not supported (n = 14, CI touches 0) |
 | H5b | L4 -> L5 multi-query (hard) | Recall@5 | 14 | +0.036 | [+0.000, +0.107] | 1.00 | 1.00 | not supported |
-| H6 | judge vs human | Cohen's kappa | - | - | - | - | - | pending: human labels |
+| H6 | Jev judge vs human labels (L6a) | Cohen's kappa | 50 | 0.922 | [0.706, 1.000] | - | - | **supported** (CI lower bound >= 0.6; raw agreement 0.98) |
 
 Reading H1: hybrid search is *not* a clear win over dense on this corpus; the CI includes zero.
 Reranking (H2) is the step that reliably helps. L4's smaller child chunks trade a little
@@ -99,11 +99,15 @@ What this shows:
 * Length bias: Spearman rho = -0.36 between p(correct) and answer length (n = 144), also -0.36
   within answers that contain the reference (n = 93): no verbosity reward; if anything, longer
   answers get slightly lower confidence.
-* Calibration against a **lexical proxy** (not human labels): ECE (10 bins) 0.41 / Brier 0.38 vs
-  exact match, ECE 0.21 / Brier 0.19 vs token F1 >= 0.5. The judge (mean p = 0.85) is far more
-  lenient than exact match (0.44), which is expected because EM fails on paraphrases. This is a
-  proxy check only; the real calibration and kappa (H6) need the 50 human labels in
-  `data/labels/human_labels_template.csv` (rebuilt from the new L6a run).
+* **Agreement with humans (H6, supported):** on 50 hand-labelled L6a answers
+  (`data/labels/human_labels_template.csv`), Cohen's kappa = 0.922 (95% bootstrap CI
+  [0.706, 1.000]), raw agreement 0.98 (49 of 50).
+* **Calibration against the human labels:** ECE (10 bins) 0.022, Brier 0.014 (mean judge
+  p(correct) 0.842 vs a human "correct" rate of 0.86), so Jev's probabilities can be read as
+  confidences on this data.
+* For contrast, calibration against **lexical proxies** is poor (ECE 0.41 / Brier 0.38 vs exact
+  match, 0.21 / 0.19 vs token F1 >= 0.5) because EM and F1 mark paraphrased correct answers
+  wrong; the human labels show the gap is the proxy's fault, not the judge's.
 
 Cost of the whole LLM stage: about 770 OpenAI calls (351k input / 27k output tokens, ~$0.39 at
 $0.75 / $4.50 per 1M) and about 360 Jev calls (~0.4M input tokens, ~$0.02). All responses are cached
@@ -209,11 +213,10 @@ results/            REPORT.md, hypotheses_*.json (committed); runs/, results.db 
 * **Proxy relevance labels.** Relevance = passage contains the normalised answer string
   (DPR-style). Questions with yes/no or very common answers are excluded to keep this meaningful.
 * **Small subsets.** 20 unanswerable and 14 hard questions give wide CIs; they are reported, not hidden.
-* **Judge calibration is a proxy until human labels exist.** ECE/Brier above use exact match and
-  token F1 as labels, which under-count paraphrased correct answers.
-* **LLM judge risk.** The judge shares a model family with the generator; H6 (human kappa),
-  length bias, position bias and rerun consistency quantify how far to trust it.
-* **Free-tier quota** limits the LLM stage to an 80-question subset (see above).
+* **Human labels are a sample.** H6 and the human calibration use 50 labelled L6a answers from
+  one labeller, so the kappa CI is wide ([0.706, 1.000]) and other configs are not hand-checked.
+* **LLM judge risk.** Jev is a different model family from the generator (no self-grading), and
+  H6 (human kappa), calibration, length bias, position bias and rerun consistency quantify how far to trust it.
 
 ## Data and licence
 
