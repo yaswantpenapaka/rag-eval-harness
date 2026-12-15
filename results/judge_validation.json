@@ -1,19 +1,43 @@
 {
-  "run_id": "l6a_grounded__llm_subset__gemini-3.5-flash-lite",
+  "run_id": "l6a_grounded__test__gpt-5.4-mini",
   "mock": false,
+  "judge_backend": "jev-1.13.0",
   "length_bias": {
-    "n": 54.0,
-    "rho_all": -0.46813254829672696,
-    "n_correct": 36.0,
-    "rho_within_correct": NaN
+    "score": "judge_p_correct",
+    "n": 144.0,
+    "rho_all": -0.3564054219655694,
+    "n_correct": 93.0,
+    "rho_within_correct": -0.3556940442952441
+  },
+  "calibration_proxy": {
+    "status": "proxy (not human labels)",
+    "vs_exact_match": {
+      "n": 144.0,
+      "ece_10bin": 0.4109722222222222,
+      "brier": 0.37962777777777773,
+      "mean_p": 0.8484722222222223,
+      "label_rate": 0.4375
+    },
+    "vs_token_f1_ge_0.5": {
+      "n": 144.0,
+      "ece_10bin": 0.2140277777777778,
+      "brier": 0.19351666666666667,
+      "mean_p": 0.8484722222222223,
+      "label_rate": 0.6527777777777778
+    }
   },
   "H6_human_kappa": {
     "status": "no human labels filled in yet"
   },
   "rerun_consistency": {
-    "status": "daily LLM quota exhausted; re-run later (cached calls kept)"
+    "n": 30.0,
+    "exact_agreement": 1.0,
+    "kappa": 1.0,
+    "mean_abs_p_correct_diff": 0.003000000000000001
   },
   "position_bias": {
-    "status": "daily LLM quota exhausted; re-run later (cached calls kept)"
+    "n_pairs": 30.0,
+    "order_consistency": 0.8333333333333334,
+    "first_position_win_rate": 0.5166666666666667
   }
 }

@@ -58,9 +58,6 @@ All comparisons are paired on question id, d_i = b_i - a_i.
 4. **Multiplicity:** Holm step-down across H1-H5 (H4b is a guardrail read from its CI).
 5. **H6:** Cohen's kappa with a bootstrap CI; "supported" only if the lower bound >= 0.6.
 
-McNemar's test is deliberately not used: the permutation test covers binary outcomes with the
-same machinery as continuous ones, and the bootstrap CI gives an effect-size interval McNemar does not.
-
 ## Threats to validity
 * Answer-containment labels miss relevant passages that paraphrase the answer and can credit
   passages that mention the string in another sense.

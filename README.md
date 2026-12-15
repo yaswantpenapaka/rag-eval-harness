@@ -22,7 +22,7 @@ Docs: [architecture](docs/architecture.md) · [experiment design](docs/experimen
 
 ## Results
 
-All numbers below are real. Retrieval is computed on the full golden test split (CPU, no LLM). Generation and judge numbers come from real Gemini runs on the fixed LLM subset; nothing is estimated or mocked.
+All numbers below are real. Everything runs on the full golden test split (150 answerable + 20 unanswerable questions). Retrieval L0-L4 needs no LLM. Generation and query rewriting use OpenAI `gpt-5.4-mini` (snapshot `gpt-5.4-mini-2026-03-17`, temperature 0); the judge is the TypeSafe Jev decision model `jev-1.13.0`. Nothing is estimated or mocked. The earlier Gemini runs on an 80-question subset are archived in [`results/archive/gemini_llm_subset/`](results/archive/gemini_llm_subset/).
 
 ### Retrieval ladder (test split: 150 answerable questions, passage level)
 
@@ -32,7 +32,13 @@ All numbers below are real. Retrieval is computed on the full golden test split 
 | L1 | BM25 | 0.696 | 0.719 | 0.772 | 0.741 | 0.708 |
 | L2 | hybrid BM25 + dense, RRF | 0.741 | 0.793 | 0.825 | 0.792 | 0.760 |
 | L3 | L2 + cross-encoder rerank | **0.792** | **0.829** | 0.836 | **0.859** | **0.811** |
-| L4 | L3 + parent-child chunks | 0.769 | 0.797 | **0.838** | 0.844 | 0.798 |
+| L4 | L3 + parent-child chunks | 0.769 | 0.797 | 0.838 | 0.844 | 0.798 |
+| L5 | L4 + HyDE (gpt-5.4-mini) | 0.782 | **0.829** | **0.867** | 0.849 | **0.811** |
+| L5 | L4 + multi-query (3 rewrites) | 0.769 | 0.805 | 0.859 | 0.849 | 0.808 |
+
+On the 14 hard (vague-subject) questions Recall@5 is 0.321 for L4, 0.429 with HyDE and 0.357
+with multi-query. Over all 150 answerable questions (exploratory, not in the Holm family):
+HyDE Recall@5 +0.032 (95% CI [-0.002, +0.070], p = 0.10); multi-query +0.008 ([-0.017, +0.035], p = 0.63).
 
 ### Hypotheses
 
@@ -41,13 +47,13 @@ two-sided paired permutation p-value (10,000 sign flips); Holm-adjusted across H
 
 | ID | Comparison | Metric | n | Effect | 95% CI | p | p (Holm) | Verdict |
 |---|---|---|---|---|---|---|---|---|
-| H1 | L0 dense -> L2 hybrid (test) | Recall@5 | 150 | +0.010 | [-0.029, +0.048] | 0.65 | 1.00 | not supported |
-| H2 | L2 hybrid -> L3 rerank (test) | MRR | 150 | +0.067 | [+0.033, +0.102] | < 0.001 | < 0.001 | **supported** |
-| H3 | L4 plain -> L6a grounded (subset) | hallucination rate | 79 | +0.000 | [-0.038, +0.038] | 1.00 | 1.00 | not supported (both ~1%: floor effect) |
-| H4 | L6a -> L6b gate (subset) | refusal on unanswerable | 20 | +0.000 | [+0.000, +0.000] | 1.00 | 1.00 | not supported (L6a already refuses 20/20: ceiling) |
-| H4b | L6a -> L6b gate (subset, guardrail) | judge correct, answerable | 60 | -0.017 | [-0.050, +0.000] | 1.00 | - | guardrail: drop at most 5 pts (CI) |
-| H5a | L4 -> L5 HyDE (subset, hard) | Recall@5 | 14 | +0.071 | [+0.000, +0.214] | 1.00 | 1.00 | not supported (1 of 14 questions changed) |
-| H5b | L4 -> L5 multi-query (subset, hard) | Recall@5 | - | - | - | - | - | pending: daily quota hit at 70/80 questions |
+| H1 | L0 dense -> L2 hybrid | Recall@5 | 150 | +0.010 | [-0.029, +0.048] | 0.65 | 1.00 | not supported |
+| H2 | L2 hybrid -> L3 rerank | MRR | 150 | +0.067 | [+0.033, +0.102] | < 0.001 | 0.001 | **supported** |
+| H3 | L4 plain -> L6a grounded | hallucination rate | 170 | -0.159 | [-0.218, -0.106] | < 0.001 | < 0.001 | **supported** (0.188 -> 0.029) |
+| H4 | L6a -> L6b gate | refusal on unanswerable | 20 | +0.000 | [+0.000, +0.000] | 1.00 | 1.00 | not supported (L6a already refuses 20/20: ceiling) |
+| H4b | L6a -> L6b gate (guardrail) | judge correct, answerable | 150 | -0.013 | [-0.040, +0.013] | 0.63 | - | guardrail holds: drop at most 4 pts (CI) |
+| H5a | L4 -> L5 HyDE (hard) | Recall@5 | 14 | +0.107 | [+0.000, +0.286] | 0.50 | 1.00 | not supported (n = 14, CI touches 0) |
+| H5b | L4 -> L5 multi-query (hard) | Recall@5 | 14 | +0.036 | [+0.000, +0.107] | 1.00 | 1.00 | not supported |
 | H6 | judge vs human | Cohen's kappa | - | - | - | - | - | pending: human labels |
 
 Reading H1: hybrid search is *not* a clear win over dense on this corpus; the CI includes zero.
@@ -57,33 +63,51 @@ Recall@5 for full-passage context at generation time.
 ### Generation and judge
 
 <!-- LLM-RESULTS-START -->
-Real `gemini-3.5-flash-lite` runs (generator and judge) on the 80-question LLM subset
-(60 answerable, 20 unanswerable). Answer metrics are over answerable questions; an abstention scores 0.
+Generator `gpt-5.4-mini` (OpenAI, temperature 0, strict JSON-schema output for L6), judge
+`jev-1.13.0` (TypeSafe Jev decision model). Full test split: 170 questions (150 answerable,
+20 unanswerable). Answer metrics are over answerable questions; an abstention scores 0.
+"Judge correct" = Jev p(correct) >= 0.5. "Hallucination" = Jev p(supported by the retrieved
+passages) < 0.5, over all 170 questions (an abstention makes no claims). BERTScore is F1 with
+`roberta-large`, no baseline rescaling (secondary metric; its range is compressed near 0.9).
 
-| Config | judge correct (>=4) | judge correctness (1-5) | judge faithfulness (1-5) | hallucination rate | contains-ref | EM | token F1 | ROUGE-L | cosine | refusal (unanswerable) | false refusal (answerable) | citation validity |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| L4 plain prompt | 0.847 | 4.696 | 4.964 | 0.013 | 0.583 | 0.400 | 0.633 | 0.623 | 0.828 | 1.000 | 0.050 | - |
-| L6a grounded JSON + citations | 0.850 | 4.759 | 4.981 | 0.013 | 0.600 | 0.117 | 0.459 | 0.448 | 0.692 | 1.000 | 0.100 | 0.926 |
-| L6b + abstention gate | 0.833 | 4.827 | 4.981 | 0.013 | 0.583 | 0.117 | 0.451 | 0.441 | 0.670 | 1.000 | 0.133 | 0.923 |
+| Config | judge correct | hallucination rate | EM | token F1 | BERTScore F1 | refusal (unanswerable) | false refusal (answerable) | citation validity | mean judge p(correct) | mean judge confidence |
+|---|---|---|---|---|---|---|---|---|---|---|
+| L4 plain prompt | 0.807 | 0.188 | 0.433 | 0.651 | 0.941 | 0.000 | 0.000 | - | 0.809 | 0.894 |
+| L6a grounded JSON + citations | **0.820** | 0.029 | 0.420 | 0.637 | 0.899 | **1.000** | 0.040 | 0.984 | 0.848 | 0.910 |
+| L6b + abstention gate | 0.807 | **0.024** | 0.387 | 0.616 | 0.868 | **1.000** | 0.073 | 0.986 | 0.857 | 0.904 |
 
 What this shows:
-* With this model, a plain "use the context" prompt is already almost never unfaithful (1 of 79 judged
-  answers had an unsupported claim), so the strict citation prompt has no hallucination to remove
-  (H3). It does change answer *style*: grounded answers are full sentences (median 12 words vs 4),
-  so lexical scores drop (EM 0.400 -> 0.117, token F1 0.633 -> 0.459) while judged correctness is
-  unchanged, a textbook misleading-metric case.
-* Both L4 and L6a already refuse all 20 unanswerable questions, so the retrieval-score gate (L6b)
-  adds nothing there and costs answerable questions (false refusals 10% -> 13%) (H4/H4b).
-  The grounded prompt itself doubles false refusals vs the plain prompt (5% -> 10%).
-* Citation validity is 0.93, not 1.0, because in 4 answers the model wrapped real ids in brackets
-  ("[p1335]"); no invented ids were found. The strict check catches format drift on purpose.
-* Failure analysis (L6a): 64% correct, 25% correct abstentions, the rest mostly retrieval misses
-  or abstaining when retrieval missed; see `results/REPORT.md`.
+* **The grounded prompt is what stops hallucination (H3, supported).** With the plain prompt,
+  `gpt-5.4-mini` answered all 20 unanswerable questions from its own memory ("Guido van Rossum",
+  "828 metres", ...) instead of saying the passages don't contain it: refusal 0/20, and 32 of
+  170 answers made claims the passages do not support. The strict citation prompt refuses 20/20 and
+  cuts the hallucination rate from 0.188 to 0.029 (-15.9 points, CI [-21.8, -10.6]).
+* The abstention gate (L6b) adds nothing on top (H4: L6a is already at the 20/20 ceiling) and
+  costs answerable questions: false refusals rise from 4.0% to 7.3%, but judged correctness stays
+  within the guardrail (H4b, -1.3 points, CI [-4.0, +1.3]).
+* HyDE gives the biggest retrieval gain (Recall@5 0.797 -> 0.829 overall, 0.321 -> 0.429 on hard
+  questions), but with only 14 hard questions neither query-rewriting hypothesis survives the test.
+* Lexical scores mislead again: L4 has the best EM, F1 and BERTScore while being the system that
+  hallucinates. Reference-overlap metrics do not see unsupported claims or missed refusals.
+* Citation validity is 0.98: the few misses are ids the model cited that were not in its context.
+  Bracketed ids such as "[p1335]" are normalised to "p1335" before scoring.
 
-Judge validation so far: length bias Spearman rho = -0.47 between judge score and answer length
-(n = 54, L6a), i.e. no verbosity preference; within answers containing the reference every score was 5,
-so the within-correct correlation is undefined. Rerun consistency and position bias stopped at the
-daily quota and are pending (`rag-eval validate-judge` resumes from cache).
+**Judge validation** (`rag-eval validate-judge`, L6a run; details in `results/judge_validation.json`):
+* Rerun consistency: 30 re-judged answers, 100% identical verdicts (kappa 1.0), mean |delta p(correct)| = 0.003.
+* Position bias (pairwise A/B as a Jev choice question, both orders, 30 pairs L6a vs L4): the same
+  answer wins in 83% of pairs; slot A wins 51.7% (no first-position preference).
+* Length bias: Spearman rho = -0.36 between p(correct) and answer length (n = 144), also -0.36
+  within answers that contain the reference (n = 93): no verbosity reward; if anything, longer
+  answers get slightly lower confidence.
+* Calibration against a **lexical proxy** (not human labels): ECE (10 bins) 0.41 / Brier 0.38 vs
+  exact match, ECE 0.21 / Brier 0.19 vs token F1 >= 0.5. The judge (mean p = 0.85) is far more
+  lenient than exact match (0.44), which is expected because EM fails on paraphrases. This is a
+  proxy check only; the real calibration and kappa (H6) need the 50 human labels in
+  `data/labels/human_labels_template.csv` (rebuilt from the new L6a run).
+
+Cost of the whole LLM stage: about 770 OpenAI calls (351k input / 27k output tokens, ~$0.39 at
+$0.75 / $4.50 per 1M) and about 360 Jev calls (~0.4M input tokens, ~$0.02). All responses are cached
+in `artifacts/llm_cache.sqlite`, so re-running costs nothing.
 <!-- LLM-RESULTS-END -->
 
 ## How to run
@@ -91,13 +115,13 @@ daily quota and are pending (`rag-eval validate-judge` resumes from cache).
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"            # add ".[bertscore]" for BERTScore
-cp .env.example .env               # put GEMINI_API_KEY in .env (never commit it)
+cp .env.example .env               # put OPENAI_API_KEY and TYPESAFE_API_KEY in .env (never commit it)
 
 rag-eval prepare                   # download dataset, write data/golden/*.jsonl
 make retrieval                     # L0-L4 retrieval metrics (no LLM)
 make offline                       # whole pipeline with the deterministic FakeLLM (plumbing check)
-rag-eval run -c configs/l4_parent_child.yaml -c configs/l6a_grounded.yaml -c configs/l6b_abstain.yaml --split llm_subset
-rag-eval run --retrieval-only -c configs/l5_hyde.yaml -c configs/l5_multiquery.yaml --split llm_subset
+rag-eval run -c configs/l4_parent_child.yaml -c configs/l6a_grounded.yaml -c configs/l6b_abstain.yaml
+rag-eval run --retrieval-only -c configs/l5_hyde.yaml -c configs/l5_multiquery.yaml
 rag-eval compare                   # H1-H5
 rag-eval make-labels <run_id>      # human labelling sheet from a real run
 rag-eval validate-judge <run_id> --pairwise-with <other_run_id>   # H6 + bias checks
@@ -108,18 +132,24 @@ Other entry points: `make check` (ruff, mypy, pytest), `dvc repro` (pipeline in 
 `mlflow ui --backend-store-uri sqlite:///mlflow.db`, `make api` then
 `POST /runs {"config": "l3_rerank", "retrieval_only": true}` and `GET /runs/{id}`.
 
-### LLM stage and free-tier quota (choice recorded here)
+### LLM providers (choice recorded here)
 
-* **Model:** `gemini-3.5-flash-lite` for generation, query rewriting **and** judging (one judge
-  model throughout). `gemini-2.5-flash` returned 404 "no longer available to new users" for this
-  key. Override with `GEMINI_MODEL` in `.env` or the environment.
-* **Subset:** the free tier caps requests per minute and per day, and the full test split needs
-  roughly 1,000 calls. The LLM stage therefore runs on a fixed seeded subset of the test split,
-  `data/golden/llm_subset.jsonl`: **all 14 hard questions + 46 other answerable (60 answerable)
-  + all 20 unanswerable = 80 questions**, identical for every LLM config so comparisons stay
-  paired. About 480 calls in total. Retrieval-only hypotheses (H1, H2) use the full test split.
-* Calls are rate-limited client side (`RAG_EVAL_LLM_RPM`), retried with exponential backoff on
-  429/5xx, and cached in SQLite, so an interrupted run resumes for free.
+* **Generator / query rewriter:** OpenAI `gpt-5.4-mini` (the newest "mini" model listed by
+  `models.list` for this key; served snapshot `gpt-5.4-mini-2026-03-17`), temperature 0. L6 uses
+  OpenAI structured output with a strict JSON schema mirroring the Pydantic `GroundedAnswer`.
+  Prompts are unchanged from the Gemini runs, so plain / grounded / abstain compare like for like.
+* **Judge:** TypeSafe Jev `jev-1.13.0`, a decision model. One call per answer asks two fixed-option
+  questions, correctness {correct, incorrect} and faithfulness {supported, unsupported}, and
+  returns a probability for each option, so every verdict carries a confidence that can be
+  checked for calibration. For unanswerable questions, "correct" means the system declined.
+  Using a different model family as judge also avoids a model grading its own answers.
+* **Switching:** `models.llm_provider: openai | gemini` and `models.judge_provider: jev | openai | gemini`
+  in the config YAML, or `RAG_EVAL_LLM_PROVIDER` / `RAG_EVAL_JUDGE_PROVIDER`; models via
+  `OPENAI_MODEL`, `GEMINI_MODEL` or `RAG_EVAL_LLM_MODEL`. Gemini remains supported.
+* **Cost guard:** token usage from every response is logged per run (`llm_usage` in
+  `summary.json`, also stored in the cache) and a run stops if its estimated spend passes
+  `RAG_EVAL_MAX_COST_USD` (default $10). Responses are cached in SQLite keyed by provider, model
+  and request, so an interrupted run resumes for free.
 
 ## Experiment tracking and data versioning (DagsHub)
 
@@ -179,6 +209,8 @@ results/            REPORT.md, hypotheses_*.json (committed); runs/, results.db 
 * **Proxy relevance labels.** Relevance = passage contains the normalised answer string
   (DPR-style). Questions with yes/no or very common answers are excluded to keep this meaningful.
 * **Small subsets.** 20 unanswerable and 14 hard questions give wide CIs; they are reported, not hidden.
+* **Judge calibration is a proxy until human labels exist.** ECE/Brier above use exact match and
+  token F1 as labels, which under-count paraphrased correct answers.
 * **LLM judge risk.** The judge shares a model family with the generator; H6 (human kappa),
   length bias, position bias and rerun consistency quantify how far to trust it.
 * **Free-tier quota** limits the LLM stage to an 80-question subset (see above).

@@ -21,7 +21,7 @@ flowchart LR
     end
     subgraph LLM
         GEN --> IF[[LLMClient Protocol]]
-        IF --> GEM[GeminiClient] & FAKE[FakeLLM]
+        IF --> OAI[OpenAIClient] & GEM[GeminiClient] & JEV[JevClient] & FAKE[FakeLLM]
         IF -.-> CACHE[(SQLite cache)]
     end
     subgraph Eval
@@ -42,7 +42,7 @@ flowchart LR
 | `data/` | dataset download, golden-set construction, splits |
 | `chunking.py` | fixed-size word windows; parent ids for parent-child |
 | `retrieval/` | encoders (Protocols + sentence-transformers), FAISS, BM25, RRF, configurable `Retriever` |
-| `llm/` | `LLMClient` Protocol, `GeminiClient` (rate limit + retry), `FakeLLM`, `CachedLLM` |
+| `llm/` | `LLMClient` Protocol, `OpenAIClient` (default generator), `GeminiClient` (optional), `JevClient` (TypeSafe decision model, judge), `FakeLLM`, `CachedLLM` (keyed by provider+model, stores token usage), usage ledger + spend guard |
 | `generation/` | prompts, Pydantic `GroundedAnswer` schema, `Generator` |
 | `metrics/` | retrieval, answer-correctness and grounding metrics |
 | `judge/` | rubric + claim-support judge, pairwise judge, judge validation |

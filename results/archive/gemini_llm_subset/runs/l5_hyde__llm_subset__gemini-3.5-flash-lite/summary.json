@@ -1,0 +1,18 @@
+{
+  "config": "l5_hyde",
+  "level": "L5",
+  "split": "llm_subset",
+  "llm_backend": "gemini-3.5-flash-lite",
+  "mock": false,
+  "n_questions": 80,
+  "n_answerable": 60,
+  "gate_threshold": null,
+  "recall@3": 0.7347222222222223,
+  "hit@3": 0.7833333333333333,
+  "recall@5": 0.7680555555555556,
+  "hit@5": 0.8166666666666667,
+  "recall@10": 0.8194444444444444,
+  "hit@10": 0.8666666666666667,
+  "mrr": 0.7626337212922579,
+  "ndcg@10": 0.7487123152409415
+}
