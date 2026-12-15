@@ -33,7 +33,11 @@ class CachedLLM:
         cols = {r[1] for r in self._conn.execute("PRAGMA table_info(llm_cache)")}
         for col in ("provider TEXT", "input_tokens INTEGER", "output_tokens INTEGER"):
             if col.split()[0] not in cols:
-                self._conn.execute(f"ALTER TABLE llm_cache ADD COLUMN {col}")
+                try:
+                    self._conn.execute(f"ALTER TABLE llm_cache ADD COLUMN {col}")
+                except sqlite3.OperationalError as exc:  # another process added it first
+                    if "duplicate column" not in str(exc):
+                        raise
         self._conn.commit()
         self.hits = 0
         self.misses = 0
