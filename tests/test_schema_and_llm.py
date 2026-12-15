@@ -23,6 +23,11 @@ def test_parse_grounded_invalid_is_flagged_abstention() -> None:
     assert not ok
 
 
+def test_bracketed_citation_ids_are_normalised() -> None:
+    ans, ok = parse_grounded('{"answer": "x", "citations": ["[p12]", "p3"], "abstain": false}')
+    assert ok and ans.citations == ["p12", "p3"]
+
+
 def test_abstain_clears_answer() -> None:
     a = GroundedAnswer(answer="guess", citations=["p1"], abstain=True)
     assert a.answer == "" and a.citations == []

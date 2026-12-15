@@ -23,6 +23,10 @@ class GroundedAnswer(BaseModel):
         # but we keep it (and let the citation metric penalise it) rather than hide it.
         if self.abstain:
             self.answer, self.citations = "", []
+        # Some models echo the bracket markup ("[p12]" for id p12); strip only that.
+        self.citations = [
+            c.strip().removeprefix("[").removesuffix("]").strip() for c in self.citations
+        ]
         return self
 
 
