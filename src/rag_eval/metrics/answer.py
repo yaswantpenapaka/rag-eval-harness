@@ -94,7 +94,10 @@ def bertscore_f1(preds: list[str], refs: list[str]) -> list[float] | None:
     import os
 
     model = os.environ.get(BERTSCORE_MODEL_ENV, "roberta-large")
-    idx = [i for i, p in enumerate(preds) if p.strip()]
+    # bert-score encodes an empty string with tokenizer.build_inputs_with_special_tokens,
+    # which RobertaTokenizer no longer has in transformers 5.x. Only non-empty pairs go in;
+    # the rest score 0, so the tokenizer is always called normally.
+    idx = [i for i, (p, r) in enumerate(zip(preds, refs, strict=True)) if p.strip() and r.strip()]
     out = [0.0] * len(preds)
     if idx:
         _, _, f1 = score(

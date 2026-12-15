@@ -50,3 +50,24 @@ def test_citation_checks() -> None:
     assert gm.citation_validity([], ["p1"]) is None
     assert gm.citation_support("Montevideo", ["p1"], ctx) == 1.0
     assert gm.citation_support("Montevideo", ["p2"], ctx) == 0.0
+
+
+def test_bertscore_never_sends_empty_strings(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+    import types
+
+    import torch
+
+    seen: list[list[str]] = []
+
+    def fake_score(cands: list[str], refs: list[str], **_: object) -> tuple[object, ...]:
+        seen.append(cands + refs)
+        t = torch.full((len(cands),), 0.9)
+        return t, t, t
+
+    monkeypatch.setitem(sys.modules, "bert_score", types.SimpleNamespace(score=fake_score))
+    from rag_eval.metrics.answer import bertscore_f1
+
+    out = bertscore_f1(["Paris", "", "  "], ["Paris", "Rome", "Oslo"])
+    assert out == pytest.approx([0.9, 0.0, 0.0])
+    assert all(s.strip() for s in seen[0])
