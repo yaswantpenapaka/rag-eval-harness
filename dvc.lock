@@ -136,8 +136,8 @@ stages:
     deps:
     - path: configs/l4_parent_child.yaml
       hash: md5
-      md5: 75291c25d6177aae7f1e59ce51b97ab3
-      size: 684
+      md5: 2714bbc93af68847fa3ff57ebff6e329
+      size: 871
     - path: data/golden
       hash: md5
       md5: f02f14f2761e6f1bc7d231fb2a05859e.dir
@@ -155,8 +155,8 @@ stages:
     outs:
     - path: results/runs/l4_parent_child__test__none
       hash: md5
-      md5: 1b69b021816be935e7ed851d6fda9aab.dir
-      size: 34293
+      md5: 5848654d927159dc0a9448a9dba202e7.dir
+      size: 34541
       nfiles: 3
   report:
     cmd: rag-eval compare && rag-eval report
@@ -178,20 +178,65 @@ stages:
       nfiles: 3
     - path: src/rag_eval/reports
       hash: md5
-      md5: 65d06da38176fc89bd11f1a9314bd9b2.dir
-      size: 31264
+      md5: 9b1176edf8a81193fc9a1a724be0e6ef.dir
+      size: 31581
       nfiles: 8
     - path: src/rag_eval/stats
       hash: md5
-      md5: ff131b186ccaca32b4be68b816fc233d.dir
-      size: 37803
-      nfiles: 10
+      md5: f48fa6485d9584c22e9508305a0743c4.dir
+      size: 41082
+      nfiles: 12
     outs:
     - path: results/REPORT.md
       hash: md5
-      md5: 50e4114535af999ff6f4a9fe82f0d5ed
-      size: 10033
+      md5: 1933733392299f94329eccc0e16b9820
+      size: 13546
     - path: results/hypotheses_test.json
       hash: md5
-      md5: 6e46fc60164340d9bb85ed396039f3e3
-      size: 4171
+      md5: b45495b56fe0081ccdd9e51dc7173c05
+      size: 4453
+  llm:
+    cmd: rag-eval run -c configs/l4_parent_child.yaml -c 
+      configs/l6a_grounded.yaml -c configs/l6b_abstain.yaml && rag-eval run 
+      --retrieval-only -c configs/l5_hyde.yaml -c configs/l5_multiquery.yaml
+    deps:
+    - path: configs/l4_parent_child.yaml
+      hash: md5
+      md5: 2714bbc93af68847fa3ff57ebff6e329
+      size: 871
+    - path: configs/l5_hyde.yaml
+      hash: md5
+      md5: c3c0a7490c566c3575e585564e3e107a
+      size: 819
+    - path: configs/l5_multiquery.yaml
+      hash: md5
+      md5: 175aef235276b433acb7b522318cdcbd
+      size: 816
+    - path: configs/l6a_grounded.yaml
+      hash: md5
+      md5: 247a96bc1da855316ca5cdeee0f4306c
+      size: 887
+    - path: configs/l6b_abstain.yaml
+      hash: md5
+      md5: c44a92832cf969f206310874a14d79a7
+      size: 855
+    - path: data/golden
+      hash: md5
+      md5: f02f14f2761e6f1bc7d231fb2a05859e.dir
+      size: 67019
+      nfiles: 3
+    - path: src/rag_eval/generation
+      hash: md5
+      md5: 1796c511f99620a28cd09235d1ebcfef.dir
+      size: 17507
+      nfiles: 8
+    - path: src/rag_eval/judge
+      hash: md5
+      md5: afda2234618b9ef38a591c6f51f10454.dir
+      size: 39004
+      nfiles: 8
+    - path: src/rag_eval/llm
+      hash: md5
+      md5: f4b3e72402d81f264c516c18231849e2.dir
+      size: 63513
+      nfiles: 16
