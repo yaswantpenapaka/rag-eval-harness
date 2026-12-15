@@ -13,7 +13,10 @@ __pycache__/
 # Large / regenerable artefacts (tracked by DVC, not git)
 /data/raw/
 /artifacts/
-/results/runs/
+# Per-run outputs: mock (FakeLLM) runs stay ignored; real runs are committed so they show on GitHub
+/results/runs/*
+!/results/runs/*__gpt-5.4-mini/
+!/results/runs/*__none/
 /results/*.db
 /mlruns/
 /mlartifacts/

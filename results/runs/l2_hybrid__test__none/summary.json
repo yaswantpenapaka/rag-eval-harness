@@ -1,0 +1,18 @@
+{
+  "config": "l2_hybrid",
+  "level": "L2",
+  "split": "test",
+  "llm_backend": "none",
+  "mock": false,
+  "n_questions": 170,
+  "n_answerable": 150,
+  "gate_threshold": null,
+  "recall@3": 0.7408888888888888,
+  "hit@3": 0.8333333333333334,
+  "recall@5": 0.7931111111111111,
+  "hit@5": 0.88,
+  "recall@10": 0.8253333333333333,
+  "hit@10": 0.9,
+  "mrr": 0.7923989095348083,
+  "ndcg@10": 0.7601997156834717
+}

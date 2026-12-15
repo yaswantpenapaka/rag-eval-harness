@@ -1,0 +1,18 @@
+{
+  "config": "l3_rerank",
+  "level": "L3",
+  "split": "test",
+  "llm_backend": "none",
+  "mock": false,
+  "n_questions": 170,
+  "n_answerable": 150,
+  "gate_threshold": null,
+  "recall@3": 0.7923333333333333,
+  "hit@3": 0.8866666666666667,
+  "recall@5": 0.8292222222222222,
+  "hit@5": 0.9133333333333333,
+  "recall@10": 0.8364444444444444,
+  "hit@10": 0.92,
+  "mrr": 0.8589595155954142,
+  "ndcg@10": 0.8106591635164423
+}

@@ -1,0 +1,18 @@
+{
+  "config": "l1_bm25",
+  "level": "L1",
+  "split": "test",
+  "llm_backend": "none",
+  "mock": false,
+  "n_questions": 170,
+  "n_answerable": 150,
+  "gate_threshold": null,
+  "recall@3": 0.6958888888888889,
+  "hit@3": 0.7666666666666667,
+  "recall@5": 0.7192222222222222,
+  "hit@5": 0.8,
+  "recall@10": 0.772,
+  "hit@10": 0.86,
+  "mrr": 0.7405403569216777,
+  "ndcg@10": 0.7080460920286226
+}

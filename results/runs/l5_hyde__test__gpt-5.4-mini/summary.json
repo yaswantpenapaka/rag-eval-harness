@@ -1,0 +1,29 @@
+{
+  "config": "l5_hyde",
+  "level": "L5",
+  "split": "test",
+  "llm_backend": "gpt-5.4-mini",
+  "mock": false,
+  "n_questions": 170,
+  "n_answerable": 150,
+  "gate_threshold": null,
+  "recall@3": 0.782,
+  "hit@3": 0.8733333333333333,
+  "recall@5": 0.8286666666666667,
+  "hit@5": 0.9133333333333333,
+  "recall@10": 0.8670000000000001,
+  "hit@10": 0.9333333333333333,
+  "mrr": 0.8493931340096315,
+  "ndcg@10": 0.8111960478511484,
+  "hard_recall@5": 0.42857142857142855,
+  "n_hard": 14,
+  "hard_mrr": 0.4066745754245754,
+  "llm_usage": {
+    "openai:gpt-5.4-mini": {
+      "calls": 170,
+      "input_tokens": 9194,
+      "output_tokens": 9252,
+      "cost_usd": 0.048529499999999975
+    }
+  }
+}

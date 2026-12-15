@@ -1,0 +1,22 @@
+{
+  "config": "l4_parent_child",
+  "level": "L4",
+  "split": "test",
+  "llm_backend": "none",
+  "mock": false,
+  "n_questions": 170,
+  "n_answerable": 150,
+  "gate_threshold": null,
+  "recall@3": 0.769,
+  "hit@3": 0.86,
+  "recall@5": 0.7969999999999999,
+  "hit@5": 0.88,
+  "recall@10": 0.8381111111111111,
+  "hit@10": 0.9133333333333333,
+  "mrr": 0.844142113847611,
+  "ndcg@10": 0.7983021009002395,
+  "hard_recall@5": 0.32142857142857145,
+  "n_hard": 14,
+  "hard_mrr": 0.39464457111515927,
+  "llm_usage": {}
+}

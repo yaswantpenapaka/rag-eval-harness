@@ -1,0 +1,27 @@
+name: l1_bm25
+level: L1
+description: BM25 only (lexical baseline); everything else as L0
+seed: 0
+chunking:
+  strategy: fixed
+  size: 64
+  overlap: 16
+retrieval:
+  mode: bm25
+  candidates: 50
+  rrf_k: 60
+  rerank: false
+  rerank_top_n: 20
+  query_transform: none
+  n_queries: 3
+  context_k: 5
+generation:
+  enabled: false
+  mode: plain
+  abstention:
+    enabled: false
+    threshold: null
+models:
+  embedder: BAAI/bge-small-en-v1.5
+  reranker: cross-encoder/ms-marco-MiniLM-L-6-v2
+  llm: gemini-2.5-flash

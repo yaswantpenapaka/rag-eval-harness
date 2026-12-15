@@ -1,0 +1,27 @@
+name: l2_hybrid
+level: L2
+description: Hybrid BM25 + dense fused with Reciprocal Rank Fusion
+seed: 0
+chunking:
+  strategy: fixed
+  size: 64
+  overlap: 16
+retrieval:
+  mode: hybrid
+  candidates: 50
+  rrf_k: 60
+  rerank: false
+  rerank_top_n: 20
+  query_transform: none
+  n_queries: 3
+  context_k: 5
+generation:
+  enabled: false
+  mode: plain
+  abstention:
+    enabled: false
+    threshold: null
+models:
+  embedder: BAAI/bge-small-en-v1.5
+  reranker: cross-encoder/ms-marco-MiniLM-L-6-v2
+  llm: gemini-2.5-flash

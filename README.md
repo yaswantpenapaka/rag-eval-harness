@@ -22,7 +22,7 @@ Docs: [architecture](docs/architecture.md) · [experiment design](docs/experimen
 
 ## Results
 
-All numbers below are real. Everything runs on the full golden test split (150 answerable + 20 unanswerable questions). Retrieval L0-L4 needs no LLM. Generation and query rewriting use OpenAI `gpt-5.4-mini` (snapshot `gpt-5.4-mini-2026-03-17`, temperature 0); the judge is the TypeSafe Jev decision model `jev-1.13.0`. Nothing is estimated or mocked. The earlier Gemini runs on an 80-question subset are archived in [`results/archive/gemini_llm_subset/`](results/archive/gemini_llm_subset/).
+All numbers below are real. Everything runs on the full golden test split (150 answerable + 20 unanswerable questions). Retrieval L0-L4 needs no LLM. Generation and query rewriting use OpenAI `gpt-5.4-mini` (snapshot `gpt-5.4-mini-2026-03-17`, temperature 0); the judge is the TypeSafe Jev decision model `jev-1.13.0`. Nothing is estimated or mocked.
 
 ### Retrieval ladder (test split: 150 answerable questions, passage level)
 
@@ -114,6 +114,20 @@ $0.75 / $4.50 per 1M) and about 360 Jev calls (~0.4M input tokens, ~$0.02). All 
 in `artifacts/llm_cache.sqlite`, so re-running costs nothing.
 <!-- LLM-RESULTS-END -->
 
+### Where the results live
+
+All results above come from the OpenAI `gpt-5.4-mini` + TypeSafe Jev `jev-1.13.0` runs on the full test split. The files behind them are committed in this repo:
+
+* [`results/REPORT.md`](results/REPORT.md): the generated report (retrieval, generation and judge tables, hypotheses, judge validation, failure analysis).
+* [`results/hypotheses_test.json`](results/hypotheses_test.json): H1-H5 statistics (effects, bootstrap CIs, permutation p-values, Holm adjustment).
+* [`results/judge_validation.json`](results/judge_validation.json): Jev judge validation (H6 human agreement, calibration, rerun consistency, position and length bias).
+* [`results/runs/`](results/runs/)`<run>/`: one folder per real run on the test split. The `*__gpt-5.4-mini` folders are the OpenAI runs (L4, L5 HyDE, L5 multi-query, L6a, L6b); the `*__none` folders are the retrieval-only runs (L0-L4). Each folder holds:
+  * `summary.json`: aggregate metrics for the run
+  * `per_question.parquet`: per-question answers and judge verdicts (retrieval runs: per-question retrieval metrics)
+  * `config.yaml`: the exact config the run used
+* [`data/labels/human_labels_template.csv`](data/labels/human_labels_template.csv): the 50 hand-labelled L6a answers used for H6 and the human calibration.
+* MLflow experiments on DagsHub: <https://dagshub.com/yaswantpenapaka/rag-eval-harness.mlflow>
+
 ## How to run
 
 ```bash
@@ -198,12 +212,20 @@ MLFLOW_TRACKING_PASSWORD=<dagshub-token>
 ```text
 configs/            one YAML per ladder level (the only thing that differs between levels)
 data/               unanswerable.yaml (authored), golden/ splits (committed), raw/ (DVC, ignored)
+data/labels/        human_labels_template.csv (50 hand-labelled L6a answers)
 docs/               architecture, experiment design, metrics, labelling guide
 src/rag_eval/       config, data, chunking, retrieval, llm, generation, metrics, judge, stats,
                     reports, runner, storage, tracking, cli, api
 tests/              unit tests (chunking, RRF, metrics, stats, schema, cache) + offline end-to-end
-results/            REPORT.md, hypotheses_*.json (committed); runs/, results.db (ignored)
+results/            REPORT.md, hypotheses_test.json, judge_validation.json (committed); results.db (ignored)
+results/runs/       real test-split runs: *__gpt-5.4-mini (OpenAI + Jev) and *__none (retrieval only),
+                    each with config.yaml, summary.json, per_question.parquet (committed); *__mock ignored
+results/archive/    gemini_llm_subset/ (earlier Gemini runs on an 80-question subset, superseded)
 ```
+
+## Archived runs
+
+Earlier Gemini generation/judge runs on an 80-question subset (`llm_subset`) are kept for reference in [`results/archive/gemini_llm_subset/`](results/archive/gemini_llm_subset/). They are superseded by the OpenAI `gpt-5.4-mini` + Jev runs on the full test split reported above.
 
 ## Limitations
 

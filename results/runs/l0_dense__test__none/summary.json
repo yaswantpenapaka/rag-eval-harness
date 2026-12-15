@@ -1,0 +1,18 @@
+{
+  "config": "l0_dense",
+  "level": "L0",
+  "split": "test",
+  "llm_backend": "none",
+  "mock": false,
+  "n_questions": 170,
+  "n_answerable": 150,
+  "gate_threshold": null,
+  "recall@3": 0.7434444444444445,
+  "hit@3": 0.8266666666666667,
+  "recall@5": 0.7834444444444444,
+  "hit@5": 0.8666666666666667,
+  "recall@10": 0.8075555555555555,
+  "hit@10": 0.88,
+  "mrr": 0.7635001447354388,
+  "ndcg@10": 0.7390450074238627
+}
