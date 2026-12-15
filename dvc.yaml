@@ -23,8 +23,9 @@ stages:
       outs:
         - results/runs/${item}__test__none
 
-  # Needs GEMINI_API_KEY (or RAG_EVAL_OFFLINE=1 for a mock run). LLM responses are
-  # cached in artifacts/llm_cache.sqlite, so re-running is cheap and resumable.
+  # Needs OPENAI_API_KEY (answers, HyDE, multi-query) and TYPESAFE_API_KEY (Jev judge),
+  # or RAG_EVAL_OFFLINE=1 for a mock run. LLM responses are cached in
+  # artifacts/llm_cache.sqlite, so re-running is cheap and resumable.
   llm:
     cmd: >-
       rag-eval run -c configs/l4_parent_child.yaml -c configs/l6a_grounded.yaml
@@ -39,6 +40,7 @@ stages:
       - data/golden
       - src/rag_eval/generation
       - src/rag_eval/judge
+      - src/rag_eval/llm
 
   report:
     cmd: rag-eval compare && rag-eval report

@@ -26,6 +26,19 @@ class GroundedAnswer(BaseModel):
         return self
 
 
+# Strict JSON schema for providers with structured output (mirrors GroundedAnswer).
+GROUNDED_JSON_SCHEMA: dict[str, object] = {
+    "type": "object",
+    "properties": {
+        "answer": {"type": "string"},
+        "citations": {"type": "array", "items": {"type": "string"}},
+        "abstain": {"type": "boolean"},
+    },
+    "required": ["answer", "citations", "abstain"],
+    "additionalProperties": False,
+}
+
+
 def parse_grounded(text: str) -> tuple[GroundedAnswer, bool]:
     """Return (parsed answer, parse_ok). Unparseable output is treated as an abstention
     and flagged, so format failures are counted instead of crashing the run."""

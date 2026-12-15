@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 
 from rag_eval.generation import prompts
-from rag_eval.generation.schema import parse_grounded
+from rag_eval.generation.schema import GROUNDED_JSON_SCHEMA, parse_grounded
 from rag_eval.llm.base import LLMClient, LLMRequest
 
 _REFUSAL_RE = re.compile(
@@ -45,6 +46,7 @@ class Generator:
                     prompt=prompts.GROUNDED_TEMPLATE.format(contexts=ctx, question=question),
                     system=prompts.GROUNDED_SYSTEM,
                     json_output=True,
+                    json_schema=json.dumps(GROUNDED_JSON_SCHEMA, sort_keys=True),
                 )
             )
             parsed, ok = parse_grounded(raw)

@@ -133,14 +133,15 @@ def paired_values(
 def evaluate_hypotheses(
     results_dir: Path,
     split: str = "test",
-    llm_split: str | None = "llm_subset",
+    llm_split: str | None = None,
     n_resamples: int = 10000,
     seed: int = 0,
 ) -> list[dict[str, Any]]:
     """Run every hypothesis whose two runs exist. LLM-dependent hypotheses are
     skipped when only mock runs are available, so mock numbers never become results.
 
-    LLM-dependent hypotheses are read from llm_split (the quota-limited subset) when given.
+    LLM-dependent hypotheses are read from llm_split when given (the archived Gemini runs
+    used the 80-question llm_subset); by default every hypothesis uses `split`.
     """
     rows: list[dict[str, Any]] = []
     for h in HYPOTHESES:

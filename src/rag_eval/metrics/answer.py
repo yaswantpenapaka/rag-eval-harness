@@ -78,11 +78,28 @@ def embedding_cosine(preds: list[str], refs: list[str], embedder: Embedder) -> l
     return [float(x) for x in np.sum(a * b, axis=1)]
 
 
+BERTSCORE_MODEL_ENV = "RAG_EVAL_BERTSCORE_MODEL"
+
+
 def bertscore_f1(preds: list[str], refs: list[str]) -> list[float] | None:
-    """BERTScore F1, or None if the optional dependency is missing."""
+    """BERTScore F1 (raw, no baseline rescaling), or None if bert-score is not installed.
+
+    Model: $RAG_EVAL_BERTSCORE_MODEL, default roberta-large (bert-score's English
+    default). Empty answers (abstentions) score 0 rather than being embedded.
+    """
     try:
         from bert_score import score
     except ImportError:
         return None
-    _, _, f1 = score(preds, refs, lang="en", verbose=False)
-    return [float(x) for x in f1]
+    import os
+
+    model = os.environ.get(BERTSCORE_MODEL_ENV, "roberta-large")
+    idx = [i for i, p in enumerate(preds) if p.strip()]
+    out = [0.0] * len(preds)
+    if idx:
+        _, _, f1 = score(
+            [preds[i] for i in idx], [refs[i] for i in idx], model_type=model, verbose=False
+        )
+        for i, v in zip(idx, f1.tolist(), strict=True):
+            out[i] = float(v)
+    return out

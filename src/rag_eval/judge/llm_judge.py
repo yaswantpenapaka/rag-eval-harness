@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from typing import Protocol
 
 from pydantic import BaseModel, Field, ValidationError
 
@@ -23,6 +24,16 @@ class JudgeVerdict(BaseModel):
     correctness: int = Field(ge=1, le=5)
     faithfulness: int = Field(ge=1, le=5)
     rationale: str = ""
+    # Decision-model judges (Jev) also return option probabilities.
+    p_correct: float | None = None
+    p_supported: float | None = None
+    confidence: float | None = None
+
+    @property
+    def is_correct(self) -> bool:
+        if self.p_correct is not None:
+            return self.p_correct >= 0.5
+        return self.correctness >= 4
 
     @property
     def claim_support(self) -> float | None:
@@ -33,8 +44,13 @@ class JudgeVerdict(BaseModel):
 
     @property
     def hallucinated(self) -> bool:
-        """At least one claim the context does not support."""
-        return any(not c.supported for c in self.claims)
+        """At least one claim the context does not support (or the decision judge's
+        faithfulness verdict is "unsupported" when there is no claim list)."""
+        if self.claims:
+            return any(not c.supported for c in self.claims)
+        if self.p_supported is not None:
+            return self.p_supported < 0.5
+        return False
 
 
 class PairwiseVerdict(BaseModel):
@@ -46,9 +62,33 @@ def _load(text: str) -> object:
     return json.loads(_FENCE_RE.sub("", text.strip()))
 
 
+class Judge(Protocol):
+    """What the runner and the validation checks need from any judge."""
+
+    @property
+    def model_id(self) -> str: ...
+
+    def score(
+        self,
+        question: str,
+        reference: str,
+        answer: str,
+        contexts: list[prompts.Context],
+        salt: str = "",
+    ) -> JudgeVerdict | None: ...
+
+    def pairwise(
+        self, question: str, reference: str, answer_a: str, answer_b: str
+    ) -> str | None: ...
+
+
 class LLMJudge:
     def __init__(self, llm: LLMClient) -> None:
         self.llm = llm
+
+    @property
+    def model_id(self) -> str:
+        return self.llm.model_id
 
     def score(
         self,

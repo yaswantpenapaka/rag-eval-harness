@@ -7,6 +7,7 @@ from rag_eval.stats.agreement import (
     kappa_bootstrap_ci,
 )
 from rag_eval.stats.bootstrap import BootstrapResult, paired_bootstrap_ci
+from rag_eval.stats.calibration import brier_score, expected_calibration_error
 from rag_eval.stats.correction import HolmResult, holm_correction
 from rag_eval.stats.permutation import (
     Alternative,
@@ -20,7 +21,9 @@ __all__ = [
     "HolmResult",
     "KappaBootstrapResult",
     "PermutationResult",
+    "brier_score",
     "cohens_kappa",
+    "expected_calibration_error",
     "holm_correction",
     "kappa_bootstrap_ci",
     "paired_bootstrap_ci",

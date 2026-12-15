@@ -55,6 +55,30 @@ class FakeLLM:
                     "rationale": "fake judge",
                 }
             )
+        if request.task in ("judge_jev", "pairwise_jev"):
+            body = json.loads(p)
+            answers = {}
+            for i, (name, q) in enumerate(sorted(body["questions"].items())):
+                opts = list(q["criteria"])
+                p_first = ((digest >> (8 * i)) % 100) / 100
+                probs = {
+                    o: (p_first if j == 0 else (1 - p_first) / max(len(opts) - 1, 1))
+                    for j, o in enumerate(opts)
+                }
+                choice = max(probs, key=lambda o: probs[o])
+                answers[name] = {
+                    "type": "choice",
+                    "choice": choice,
+                    "confidence": probs[choice],
+                    "probabilities": probs,
+                }
+            return json.dumps(
+                {
+                    "model": "fake-jev",
+                    "answers": answers,
+                    "usage": {"input_tokens": 0, "output_tokens": 0},
+                }
+            )
         if request.task == "pairwise":
             return json.dumps({"winner": "A" if digest % 2 else "B", "rationale": "fake"})
         if request.task == "hyde":

@@ -22,10 +22,32 @@ def test_every_config_validates(path: Path) -> None:
 
 def test_offline_env_forces_fake(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RAG_EVAL_OFFLINE", "1")
-    monkeypatch.setenv("GEMINI_API_KEY", "dummy")
+    monkeypatch.setenv("OPENAI_API_KEY", "dummy")
     assert Settings(_env_file=None).use_fake_llm  # type: ignore[call-arg]
     monkeypatch.setenv("RAG_EVAL_OFFLINE", "0")
     assert not Settings(_env_file=None).use_fake_llm  # type: ignore[call-arg]
+    monkeypatch.delenv("OPENAI_API_KEY")
+    assert Settings(_env_file=None).use_fake_llm  # type: ignore[call-arg]  # no key -> mock
+
+
+def test_provider_resolution(monkeypatch: pytest.MonkeyPatch) -> None:
+    for var in (
+        "OPENAI_MODEL",
+        "GEMINI_MODEL",
+        "RAG_EVAL_LLM_MODEL",
+        "RAG_EVAL_LLM_PROVIDER",
+        "RAG_EVAL_JUDGE_PROVIDER",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    cfg = load_config(ROOT / "configs" / "l6a_grounded.yaml")
+    s = Settings(_env_file=None)  # type: ignore[call-arg]
+    assert s.resolve_llm(cfg) == ("openai", "gpt-5.4-mini")
+    assert s.resolve_judge(cfg) == ("jev", "jev-1.13.0")
+    monkeypatch.setenv("RAG_EVAL_LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("RAG_EVAL_JUDGE_PROVIDER", "openai")
+    s = Settings(_env_file=None)  # type: ignore[call-arg]
+    assert s.resolve_llm(cfg) == ("gemini", "gemini-3.5-flash-lite")
+    assert s.resolve_judge(cfg) == ("openai", "gpt-5.4-mini")
 
 
 def test_answer_containment_relevance(corpus: dict[int, str]) -> None:

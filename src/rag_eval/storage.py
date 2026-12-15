@@ -24,7 +24,7 @@ def save_run(result: RunResult, cfg: ExperimentConfig, results_dir: Path) -> Pat
     (d / "summary.json").write_text(json.dumps(result.summary, indent=2))
     (d / "config.yaml").write_text(yaml.safe_dump(cfg.model_dump(), sort_keys=False))
 
-    with sqlite3.connect(results_dir / "results.db") as conn:
+    with sqlite3.connect(results_dir / "results.db", timeout=60) as conn:
         conn.execute(
             "CREATE TABLE IF NOT EXISTS runs (run_id TEXT PRIMARY KEY, config TEXT, split TEXT,"
             " llm_backend TEXT, summary_json TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)"

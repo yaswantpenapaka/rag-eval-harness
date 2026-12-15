@@ -17,15 +17,15 @@ from tenacity import (
     wait_exponential_jitter,
 )
 
-from rag_eval.llm.base import LLMRequest
+from rag_eval.llm.base import LLMRequest, QuotaExhaustedError, Usage
+from rag_eval.llm.usage import LEDGER
 
 RETRYABLE_CODES = {429, 500, 502, 503, 504}
 REQUEST_TIMEOUT_MS = 60_000  # a hung connection must fail fast and be retried, not block a run
 log = logging.getLogger(__name__)
 
 
-class QuotaExhaustedError(RuntimeError):
-    """Raised when the daily quota is gone, so the run can stop cleanly and resume later."""
+__all__ = ["GeminiClient", "QuotaExhaustedError"]
 
 
 def _is_retryable(exc: BaseException) -> bool:
@@ -47,6 +47,8 @@ def _is_daily(exc: BaseException) -> bool:
 
 
 class GeminiClient:
+    provider = "gemini"
+
     def __init__(self, model: str, api_key: str, rpm: int = 8) -> None:
         self._model = model
         self._client = genai.Client(
@@ -75,7 +77,7 @@ class GeminiClient:
         before_sleep=_log_retry,
         reraise=True,
     )
-    def generate(self, request: LLMRequest) -> str:
+    def generate_with_usage(self, request: LLMRequest) -> tuple[str, Usage]:
         self._throttle()
         config = types.GenerateContentConfig(
             temperature=request.temperature,
@@ -97,4 +99,13 @@ class GeminiClient:
             if _is_daily(exc):
                 raise QuotaExhaustedError(str(exc)[:300]) from exc
             raise
-        return resp.text or ""
+        meta = resp.usage_metadata
+        usage = Usage(
+            meta.prompt_token_count if meta else None,
+            meta.candidates_token_count if meta else None,
+        )
+        LEDGER.record(self.provider, self._model, usage)
+        return resp.text or "", usage
+
+    def generate(self, request: LLMRequest) -> str:
+        return self.generate_with_usage(request)[0]

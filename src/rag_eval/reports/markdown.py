@@ -12,19 +12,22 @@ from rag_eval.reports.analysis import failure_analysis, misleading_metrics
 from rag_eval.storage import load_run
 
 FENCE = chr(96) * 3  # Markdown code fence
-RETRIEVAL_COLS = ["recall@3", "recall@5", "recall@10", "mrr", "ndcg@10"]
+RETRIEVAL_COLS = ["recall@3", "recall@5", "recall@10", "mrr", "ndcg@10", "hard_recall@5"]
 GEN_COLS = [
-    "contains_ref",
-    "token_f1",
-    "rouge_l",
-    "cosine",
-    "judge_correctness",
-    "judge_faithfulness",
     "judge_correct",
     "hallucination_rate",
+    "em",
+    "token_f1",
+    "contains_ref",
+    "rouge_l",
+    "cosine",
+    "bertscore_f1",
     "refusal_rate_unanswerable",
+    "judge_refusal_rate_unanswerable",
     "false_refusal_rate_answerable",
     "citation_validity",
+    "judge_p_correct",
+    "judge_confidence",
 ]
 
 
@@ -69,7 +72,7 @@ def render_report(
     gen = [s for s in real if "hallucination_rate" in s]
     parts.append("\n\n## Generation and judge (real LLM runs only)\n")
     parts.append(
-        md_table(gen, ["config", "split", "llm_backend", "n_questions", *GEN_COLS])
+        md_table(gen, ["config", "split", "llm_backend", "judge_backend", "n_questions", *GEN_COLS])
         if gen
         else "_pending_"
     )

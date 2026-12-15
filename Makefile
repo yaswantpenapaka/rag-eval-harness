@@ -34,7 +34,7 @@ prepare:  ## Download dataset, build golden splits
 retrieval:  ## L0-L4 retrieval metrics (no LLM needed)
 	$(BIN)/rag-eval run --retrieval-only $(addprefix -c ,$(LADDER_RETRIEVAL))
 
-llm:  ## Generation + judge (L4, L6a, L6b) and LLM query rewriting (L5); needs GEMINI_API_KEY
+llm:  ## Generation + judge (L4, L6a, L6b) and LLM query rewriting (L5); needs OPENAI_API_KEY + TYPESAFE_API_KEY
 	$(BIN)/rag-eval run $(addprefix -c ,$(LLM_GEN)) && $(BIN)/rag-eval run --retrieval-only $(addprefix -c ,$(LLM_RETRIEVAL))
 
 offline:  ## Whole pipeline with the deterministic FakeLLM (plumbing check, not results)
@@ -47,7 +47,7 @@ report:  ## results/REPORT.md
 	$(BIN)/rag-eval report
 
 labels:  ## Human-labelling sheet from the real L6a run
-	$(BIN)/rag-eval make-labels l6a_grounded__test__$$($(BIN)/python -c "from rag_eval.config import get_settings as g; print(g().llm_model or 'gemini-3.5-flash-lite')")
+	$(BIN)/rag-eval make-labels l6a_grounded__test__$$($(BIN)/python -c "from rag_eval.config import get_settings as g, load_config as l; print(g().resolve_llm(l('configs/l6a_grounded.yaml'))[1])")
 
 api:  ## Serve the FastAPI app on :8000
 	$(BIN)/uvicorn rag_eval.api.app:app --reload

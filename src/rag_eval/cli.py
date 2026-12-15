@@ -144,7 +144,8 @@ def run(
     offline: bool = typer.Option(False, help="Use the deterministic FakeLLM (no API key)."),
 ) -> None:
     """Evaluate one or more ladder configs."""
-    from rag_eval.llm.gemini import QuotaExhaustedError
+    from rag_eval.llm.base import QuotaExhaustedError
+    from rag_eval.llm.usage import LEDGER, BudgetExceededError
 
     settings = _settings(offline)
     if settings.use_fake_llm:
@@ -153,13 +154,18 @@ def run(
         cfg = load_config(path)
         try:
             summary = execute_run(cfg, settings, split, retrieval_only, judge)
-        except QuotaExhaustedError as exc:
+        except (QuotaExhaustedError, BudgetExceededError) as exc:
             typer.echo(
-                f"Daily LLM quota exhausted during {cfg.name}; cached calls are kept, "
+                f"LLM quota/budget stop during {cfg.name}; cached calls are kept, "
                 f"re-run later to resume. ({exc})",
                 err=True,
             )
             raise typer.Exit(2) from exc
+        for key, line in summary.get("llm_usage", {}).items():
+            typer.echo(
+                f"  usage {key}: {line['calls']} calls, {line['input_tokens']} in / "
+                f"{line['output_tokens']} out tokens, est. ${line['cost_usd']:.4f}"
+            )
         keys = [
             "recall@5",
             "mrr",
@@ -171,15 +177,17 @@ def run(
             f"{summary['run_id']}: "
             + ", ".join(f"{k}={summary[k]:.3f}" for k in keys if k in summary)
         )
+    if LEDGER.lines:
+        typer.echo(f"estimated spend this process: ${LEDGER.total_cost:.4f}")
 
 
 @app.command()
-def compare(split: str = "test", llm_split: str = "llm_subset", n_resamples: int = 10000) -> None:
+def compare(split: str = "test", llm_split: str = "", n_resamples: int = 10000) -> None:
     """Test hypotheses H1-H5 with paired bootstrap CIs, permutation tests and Holm."""
     from rag_eval.reports.hypotheses import evaluate_hypotheses
 
     s = get_settings()
-    rows = evaluate_hypotheses(s.results_dir, split, llm_split, n_resamples=n_resamples)
+    rows = evaluate_hypotheses(s.results_dir, split, llm_split or None, n_resamples=n_resamples)
     (s.results_dir / f"hypotheses_{split}.json").write_text(json.dumps(rows, indent=2) + "\n")
     for r in rows:
         if r["status"] == "tested":
@@ -221,26 +229,28 @@ def validate_judge(
     offline: bool = False,
 ) -> None:
     """Judge validation: human kappa (H6), length bias, rerun consistency, position bias."""
-    from rag_eval.components import build_llm_from_settings
-    from rag_eval.judge.llm_judge import LLMJudge
+    from rag_eval.components import build_judge_from_settings
     from rag_eval.judge.validation import (
         human_agreement,
         length_bias,
         position_bias,
+        proxy_calibration,
         rerun_consistency,
     )
     from rag_eval.labels import read_labels
-    from rag_eval.llm.gemini import QuotaExhaustedError
+    from rag_eval.llm.base import QuotaExhaustedError
     from rag_eval.storage import load_run, run_dir
 
     settings = _settings(offline)
     df, summary = load_run(settings.results_dir, run_id)
     cfg = load_config(run_dir(settings.results_dir, run_id) / "config.yaml")
-    judge = LLMJudge(build_llm_from_settings(settings, cfg))
+    judge = build_judge_from_settings(settings, cfg)
     out: dict[str, Any] = {
         "run_id": run_id,
         "mock": summary["mock"],
+        "judge_backend": judge.model_id,
         "length_bias": length_bias(df),
+        "calibration_proxy": proxy_calibration(df),
     }
     out["H6_human_kappa"] = (
         human_agreement(read_labels(labels), df)
@@ -266,9 +276,7 @@ def validate_judge(
 
 
 @app.command()
-def report(
-    split: str = "test", llm_split: str = "llm_subset", out: Path = Path("results/REPORT.md")
-) -> None:
+def report(split: str = "test", llm_split: str = "", out: Path = Path("results/REPORT.md")) -> None:
     """Write the Markdown report (tables, hypotheses, failure + misleading-metric analysis)."""
     from rag_eval.reports.hypotheses import evaluate_hypotheses
     from rag_eval.reports.markdown import render_report
@@ -276,8 +284,9 @@ def report(
     s = get_settings()
     jv_path = s.results_dir / "judge_validation.json"
     jv = json.loads(jv_path.read_text()) if jv_path.exists() else None
-    rows = evaluate_hypotheses(s.results_dir, split, llm_split)
-    out.write_text(render_report(s.results_dir, [split, llm_split], rows, jv))
+    rows = evaluate_hypotheses(s.results_dir, split, llm_split or None)
+    splits = [split] + ([llm_split] if llm_split and llm_split != split else [])
+    out.write_text(render_report(s.results_dir, splits, rows, jv))
     typer.echo(f"wrote {out}")
 
 

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import AliasChoices, BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -60,10 +60,17 @@ class GenerationConfig(BaseModel):
     abstention: AbstentionConfig = AbstentionConfig()
 
 
+LLMProvider = Literal["openai", "gemini"]
+JudgeProvider = Literal["jev", "openai", "gemini"]
+
+
 class ModelsConfig(BaseModel):
     embedder: str = "BAAI/bge-small-en-v1.5"
     reranker: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-    llm: str = "gemini-3.5-flash-lite"
+    llm: str = "gpt-5.4-mini"
+    llm_provider: LLMProvider = "openai"  # answers + HyDE / multi-query rewriting
+    judge_provider: JudgeProvider = "jev"  # LLM-as-judge
+    judge_model: str = "jev-1.13.0"  # ignored for openai/gemini judges (they use llm)
 
 
 class ExperimentConfig(BaseModel):
@@ -100,22 +107,57 @@ class Settings(BaseSettings):
     )
 
     gemini_api_key: str | None = Field(default=None, validation_alias="GEMINI_API_KEY")
+    openai_api_key: str | None = Field(default=None, validation_alias="OPENAI_API_KEY")
+    typesafe_api_key: str | None = Field(default=None, validation_alias="TYPESAFE_API_KEY")
     offline: bool = False
-    # Overrides config.models.llm when set (GEMINI_MODEL in .env).
-    llm_model: str | None = Field(
-        default=None, validation_alias=AliasChoices("GEMINI_MODEL", "RAG_EVAL_LLM_MODEL")
-    )
-    llm_rpm: int = 8  # client-side rate limit; Gemini free tier is ~10 RPM for flash
+    # Provider overrides (else the config's models.llm_provider / models.judge_provider).
+    llm_provider: str | None = None  # RAG_EVAL_LLM_PROVIDER = openai | gemini
+    judge_provider: str | None = None  # RAG_EVAL_JUDGE_PROVIDER = jev | openai | gemini
+    # Model overrides per provider (else config.models.llm).
+    llm_model: str | None = None  # RAG_EVAL_LLM_MODEL, any provider
+    openai_model: str | None = Field(default=None, validation_alias="OPENAI_MODEL")
+    gemini_model: str | None = Field(default=None, validation_alias="GEMINI_MODEL")
+    llm_rpm: int = 8  # client-side rate limit (Gemini free tier is ~10 RPM for flash)
+    max_cost_usd: float = 10.0  # spend guard per process (estimated from usage fields)
     data_dir: Path = Path("data")
     artifacts_dir: Path = Path("artifacts")
     results_dir: Path = Path("results")
     mlflow_uri: str = "sqlite:///mlflow.db"  # file store is deprecated in MLflow 3
     mlflow_enabled: bool = True
 
+    def api_key(self, provider: str) -> str | None:
+        return {
+            "openai": self.openai_api_key,
+            "gemini": self.gemini_api_key,
+            "jev": self.typesafe_api_key,
+        }.get(provider)
+
+    def resolve_llm(self, cfg: ExperimentConfig) -> tuple[str, str]:
+        """(provider, model) for answers and query rewriting."""
+        provider = self.llm_provider or cfg.models.llm_provider
+        per_provider = {"openai": self.openai_model, "gemini": self.gemini_model}.get(provider)
+        model = self.llm_model or per_provider
+        if model is None:
+            model = cfg.models.llm
+            if provider == "openai" and model.startswith("gemini"):
+                model = "gpt-5.4-mini"  # old configs: never send a Gemini id to OpenAI
+            if provider == "gemini" and not model.startswith("gemini"):
+                model = "gemini-3.5-flash-lite"
+        return provider, model
+
+    def resolve_judge(self, cfg: ExperimentConfig) -> tuple[str, str]:
+        """(provider, model) for the judge; openai/gemini judges reuse that provider's model."""
+        provider = self.judge_provider or cfg.models.judge_provider
+        if provider == "jev":
+            return provider, cfg.models.judge_model
+        per_provider = {"openai": self.openai_model, "gemini": self.gemini_model}.get(provider)
+        default = "gpt-5.4-mini" if provider == "openai" else "gemini-3.5-flash-lite"
+        return provider, per_provider or default
+
     @property
     def use_fake_llm(self) -> bool:
-        """Mock mode when explicitly offline or when no key is configured."""
-        return self.offline or not self.gemini_api_key
+        """Mock mode when explicitly offline or when the default provider has no key."""
+        return self.offline or not self.api_key(self.llm_provider or "openai")
 
 
 def get_settings() -> Settings:

@@ -15,6 +15,7 @@ from rag_eval.config import ExperimentConfig
 from rag_eval.data.golden import GoldenItem
 from rag_eval.generation.generator import GenerationOutput, Generator
 from rag_eval.judge.llm_judge import LLMJudge
+from rag_eval.llm.usage import LEDGER, usage_delta
 from rag_eval.metrics import answer as am
 from rag_eval.metrics import grounding as gm
 from rag_eval.metrics import retrieval as rm
@@ -67,7 +68,10 @@ def run_experiment(
     retriever = components.retriever
     do_gen = cfg.generation.enabled and not retrieval_only and components.llm is not None
     generator = Generator(components.llm, cfg.generation.mode) if do_gen else None
-    llm_judge = LLMJudge(components.llm) if do_gen and judge else None
+    llm_judge = None
+    if do_gen and judge:
+        llm_judge = getattr(components, "judge", None) or LLMJudge(components.llm)
+    usage_before = LEDGER.snapshot()
     gate_on = do_gen and cfg.generation.abstention.enabled
     if gate_on and gate_threshold is None:
         raise ValueError("abstention enabled but no threshold given or tuned")
@@ -124,6 +128,10 @@ def run_experiment(
                         judge_faithfulness=v.faithfulness,
                         judge_claim_support=v.claim_support,
                         judge_rationale=v.rationale,
+                        judge_verdict_correct=float(v.is_correct),
+                        judge_p_correct=v.p_correct,
+                        judge_p_supported=v.p_supported,
+                        judge_confidence=v.confidence,
                     )
                     row["hallucinated"] = float(v.hallucinated)
             elif out.abstained:
@@ -141,6 +149,9 @@ def run_experiment(
         backend = "none"  # retrieval-only results do not depend on any LLM
     run_id = f"{cfg.name}__{split}__{backend}"
     summary = summarise(df, cfg, split, backend, gate_threshold if gate_on else None)
+    if llm_judge is not None and not mock_llm:
+        summary["judge_backend"] = llm_judge.model_id
+    summary["llm_usage"] = usage_delta(usage_before, LEDGER.snapshot())  # cache hits cost 0
     return RunResult(run_id, df, summary)
 
 
@@ -160,11 +171,10 @@ def _add_answer_metrics(df: pd.DataFrame, embedder: Any) -> None:
     bs = am.bertscore_f1(preds, refs)
     if bs is not None:
         df.loc[mask, "bertscore_f1"] = bs
-    if "judge_correctness" in df:
-        # Binary "judge says correct" (score >= 4) is what H4/H6 and kappa use.
-        df["judge_correct"] = np.where(
-            df["judge_correctness"].notna(), (df["judge_correctness"] >= 4).astype(float), np.nan
-        )
+    if "judge_verdict_correct" in df:
+        # Binary "judge says correct" (p_correct >= 0.5 for Jev, score >= 4 for rubric
+        # judges) is what H4b/H6 and kappa use.
+        df["judge_correct"] = df["judge_verdict_correct"].astype(float)
         df.loc[mask & df["abstained"].astype(bool), "judge_correct"] = 0.0
 
 
@@ -200,12 +210,29 @@ def summarise(
         "citation_validity",
         "citation_support",
     ]
+    metric_cols += ["judge_p_correct", "judge_p_supported", "judge_confidence"]
     for col in metric_cols:
         if col in ans and ans[col].notna().any():
             out[col] = float(ans[col].mean())
+    hard = ans[ans["hard"].astype(bool)] if "hard" in ans else ans.iloc[0:0]
+    for col in ("recall@5", "mrr"):
+        if col in hard and hard[col].notna().any():
+            out[f"hard_{col}"] = float(hard[col].mean())
+            out["n_hard"] = len(hard)
+    if "judge_confidence" in df and df["judge_confidence"].notna().any():
+        out["judge_confidence_all"] = float(df["judge_confidence"].mean())
+    if "judge_ok" in df:
+        out["judge_parse_ok_rate"] = float(df["judge_ok"].dropna().astype(float).mean())
     if "abstained" in df:
         out["refusal_rate_unanswerable"] = float(una["abstained"].astype(float).mean())
         out["false_refusal_rate_answerable"] = float(ans["abstained"].astype(float).mean())
         out["hallucination_rate"] = float(df["hallucinated"].astype(float).mean())
         out["json_parse_ok_rate"] = float(df["parse_ok"].astype(float).mean())
+        if "judge_verdict_correct" in una and len(una):
+            # Judge-based refusal on unanswerable: flagged abstention OR the judge says the
+            # free-text answer declined (catches refusals the regex misses).
+            jv = una["judge_verdict_correct"].fillna(0.0).astype(float)
+            out["judge_refusal_rate_unanswerable"] = float(
+                (una["abstained"].astype(bool) | (jv >= 0.5)).mean()
+            )
     return out
