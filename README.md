@@ -1,5 +1,8 @@
 # RAG Eval Harness
 
+[![DagsHub](https://img.shields.io/badge/DagsHub-rag--eval--harness-blue)](https://dagshub.com/yaswantpenapaka/rag-eval-harness)
+[![DagsHub MLflow](https://img.shields.io/badge/MLflow-experiments-orange)](https://dagshub.com/yaswantpenapaka/rag-eval-harness.mlflow)
+
 **Problem.** There is no reproducible, evidence-backed way to know whether a RAG assistant is
 accurate and grounded, or whether a change (hybrid search, reranking, a stricter prompt...)
 actually helped. Eyeballing a few answers or reporting one average hides noise and trade-offs.
@@ -117,6 +120,44 @@ Other entry points: `make check` (ruff, mypy, pytest), `dvc repro` (pipeline in 
   paired. About 480 calls in total. Retrieval-only hypotheses (H1, H2) use the full test split.
 * Calls are rate-limited client side (`RAG_EVAL_LLM_RPM`), retried with exponential backoff on
   429/5xx, and cached in SQLite, so an interrupted run resumes for free.
+
+## Experiment tracking and data versioning (DagsHub)
+
+The same DagsHub setup as CineIQ: DVC stores the pipeline data, MLflow stores every run.
+
+* DagsHub repo (mirror of this GitHub repo): <https://dagshub.com/yaswantpenapaka/rag-eval-harness>
+* MLflow experiments: <https://dagshub.com/yaswantpenapaka/rag-eval-harness.mlflow>
+  (experiment `rag-eval-harness`)
+* DVC pipeline and data: <https://dagshub.com/yaswantpenapaka/rag-eval-harness> (Data tab shows
+  the DVC-tracked `data/raw` and `results/runs/*`; the pipeline is defined in `dvc.yaml`,
+  locked in `dvc.lock`)
+
+`dvc.yaml` stages: `prepare`, `retrieval` (L0-L4), `llm`, `report`. The lock file covers
+`prepare`, `retrieval` and `report`; the `llm` stage is left unlocked until the planned rerun
+(OpenAI generation, Jev judging).
+
+```bash
+# DVC remote (credentials stay in .dvc/config.local, which git ignores)
+dvc remote add -d origin https://dagshub.com/yaswantpenapaka/rag-eval-harness.dvc
+dvc remote modify origin --local auth basic
+dvc remote modify origin --local user <dagshub-username>
+dvc remote modify origin --local password <dagshub-token>
+dvc pull        # fetch data/raw and retrieval run outputs
+dvc push        # upload new outputs
+```
+
+To log new runs to DagsHub instead of the local `mlflow.db`, set these in `.env`
+(see `.env.example`):
+
+```bash
+RAG_EVAL_MLFLOW_URI=https://dagshub.com/yaswantpenapaka/rag-eval-harness.mlflow
+MLFLOW_TRACKING_USERNAME=<dagshub-username>
+MLFLOW_TRACKING_PASSWORD=<dagshub-token>
+```
+
+`scripts/migrate_mlflow_to_dagshub.py` copies runs from the local `mlflow.db` to DagsHub
+(idempotent via a `source_run_id` tag). Gemini generation/judge runs are copied with the tag
+`status=archived_gemini`.
 
 ## Repository layout
 

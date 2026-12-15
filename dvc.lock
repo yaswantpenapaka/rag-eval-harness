@@ -1,0 +1,197 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: rag-eval prepare
+    deps:
+    - path: data/unanswerable.yaml
+      hash: md5
+      md5: 395a23560ba11554db53d7680be66839
+      size: 3669
+    - path: src/rag_eval/data
+      hash: md5
+      md5: 6845ff47931118ddb15e5f34d7718ab8.dir
+      size: 21395
+      nfiles: 6
+    outs:
+    - path: data/golden
+      hash: md5
+      md5: f02f14f2761e6f1bc7d231fb2a05859e.dir
+      size: 67019
+      nfiles: 3
+    - path: data/raw
+      hash: md5
+      md5: dbec1da2c5bad4747f83b030744e3cb5.dir
+      size: 841174
+      nfiles: 2
+  retrieval@l0_dense:
+    cmd: rag-eval run --retrieval-only -c configs/l0_dense.yaml
+    deps:
+    - path: configs/l0_dense.yaml
+      hash: md5
+      md5: d271acb454a07a36b114063b7f1829c0
+      size: 653
+    - path: data/golden
+      hash: md5
+      md5: f02f14f2761e6f1bc7d231fb2a05859e.dir
+      size: 67019
+      nfiles: 3
+    - path: src/rag_eval/chunking.py
+      hash: md5
+      md5: 9ebabb0076d6c6385a18f459371c1ec9
+      size: 1769
+    - path: src/rag_eval/retrieval
+      hash: md5
+      md5: 358369be088925886ac4d088c66356ab.dir
+      size: 35399
+      nfiles: 12
+    outs:
+    - path: results/runs/l0_dense__test__none
+      hash: md5
+      md5: 5c577c01cad444a5853313b147290872.dir
+      size: 32898
+      nfiles: 3
+  retrieval@l1_bm25:
+    cmd: rag-eval run --retrieval-only -c configs/l1_bm25.yaml
+    deps:
+    - path: configs/l1_bm25.yaml
+      hash: md5
+      md5: eab6d6dd7691a9e007dd9aa79123f3d5
+      size: 599
+    - path: data/golden
+      hash: md5
+      md5: f02f14f2761e6f1bc7d231fb2a05859e.dir
+      size: 67019
+      nfiles: 3
+    - path: src/rag_eval/chunking.py
+      hash: md5
+      md5: 9ebabb0076d6c6385a18f459371c1ec9
+      size: 1769
+    - path: src/rag_eval/retrieval
+      hash: md5
+      md5: 358369be088925886ac4d088c66356ab.dir
+      size: 35399
+      nfiles: 12
+    outs:
+    - path: results/runs/l1_bm25__test__none
+      hash: md5
+      md5: e76bfc05e27468e4ed138a00e4571a60.dir
+      size: 32985
+      nfiles: 3
+  retrieval@l2_hybrid:
+    cmd: rag-eval run --retrieval-only -c configs/l2_hybrid.yaml
+    deps:
+    - path: configs/l2_hybrid.yaml
+      hash: md5
+      md5: a5d9faca5a4c3a774e33b6160763e53e
+      size: 607
+    - path: data/golden
+      hash: md5
+      md5: f02f14f2761e6f1bc7d231fb2a05859e.dir
+      size: 67019
+      nfiles: 3
+    - path: src/rag_eval/chunking.py
+      hash: md5
+      md5: 9ebabb0076d6c6385a18f459371c1ec9
+      size: 1769
+    - path: src/rag_eval/retrieval
+      hash: md5
+      md5: 358369be088925886ac4d088c66356ab.dir
+      size: 35399
+      nfiles: 12
+    outs:
+    - path: results/runs/l2_hybrid__test__none
+      hash: md5
+      md5: 91b9f5f57f58d4ed1f59a19c42e456fd.dir
+      size: 33061
+      nfiles: 3
+  retrieval@l3_rerank:
+    cmd: rag-eval run --retrieval-only -c configs/l3_rerank.yaml
+    deps:
+    - path: configs/l3_rerank.yaml
+      hash: md5
+      md5: b2b77f0a217c40db117758a830fd49ca
+      size: 604
+    - path: data/golden
+      hash: md5
+      md5: f02f14f2761e6f1bc7d231fb2a05859e.dir
+      size: 67019
+      nfiles: 3
+    - path: src/rag_eval/chunking.py
+      hash: md5
+      md5: 9ebabb0076d6c6385a18f459371c1ec9
+      size: 1769
+    - path: src/rag_eval/retrieval
+      hash: md5
+      md5: 358369be088925886ac4d088c66356ab.dir
+      size: 35399
+      nfiles: 12
+    outs:
+    - path: results/runs/l3_rerank__test__none
+      hash: md5
+      md5: b2f1cb647df9cc0f064a89fbeaf52e6d.dir
+      size: 34311
+      nfiles: 3
+  retrieval@l4_parent_child:
+    cmd: rag-eval run --retrieval-only -c configs/l4_parent_child.yaml
+    deps:
+    - path: configs/l4_parent_child.yaml
+      hash: md5
+      md5: 75291c25d6177aae7f1e59ce51b97ab3
+      size: 684
+    - path: data/golden
+      hash: md5
+      md5: f02f14f2761e6f1bc7d231fb2a05859e.dir
+      size: 67019
+      nfiles: 3
+    - path: src/rag_eval/chunking.py
+      hash: md5
+      md5: 9ebabb0076d6c6385a18f459371c1ec9
+      size: 1769
+    - path: src/rag_eval/retrieval
+      hash: md5
+      md5: 358369be088925886ac4d088c66356ab.dir
+      size: 35399
+      nfiles: 12
+    outs:
+    - path: results/runs/l4_parent_child__test__none
+      hash: md5
+      md5: 1b69b021816be935e7ed851d6fda9aab.dir
+      size: 34293
+      nfiles: 3
+  report:
+    cmd: rag-eval compare && rag-eval report
+    deps:
+    - path: results/runs/l0_dense__test__none
+      hash: md5
+      md5: 5c577c01cad444a5853313b147290872.dir
+      size: 32898
+      nfiles: 3
+    - path: results/runs/l2_hybrid__test__none
+      hash: md5
+      md5: 91b9f5f57f58d4ed1f59a19c42e456fd.dir
+      size: 33061
+      nfiles: 3
+    - path: results/runs/l3_rerank__test__none
+      hash: md5
+      md5: b2f1cb647df9cc0f064a89fbeaf52e6d.dir
+      size: 34311
+      nfiles: 3
+    - path: src/rag_eval/reports
+      hash: md5
+      md5: 65d06da38176fc89bd11f1a9314bd9b2.dir
+      size: 31264
+      nfiles: 8
+    - path: src/rag_eval/stats
+      hash: md5
+      md5: ff131b186ccaca32b4be68b816fc233d.dir
+      size: 37803
+      nfiles: 10
+    outs:
+    - path: results/REPORT.md
+      hash: md5
+      md5: 50e4114535af999ff6f4a9fe82f0d5ed
+      size: 10033
+    - path: results/hypotheses_test.json
+      hash: md5
+      md5: 6e46fc60164340d9bb85ed396039f3e3
+      size: 4171
